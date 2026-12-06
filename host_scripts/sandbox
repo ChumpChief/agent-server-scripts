@@ -190,6 +190,10 @@ cmd_provision() {
         msb exec "${SANDBOX_NAME}" -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y ${PACKAGES}"
     fi
 
+    # Debian's fd-find package installs as 'fdfind'; symlink it as 'fd'
+    info "Linking fdfind as fd..."
+    msb exec "${SANDBOX_NAME}" -- bash -c 'if command -v fdfind &>/dev/null; then ln -sf /usr/bin/fdfind /usr/local/bin/fd; fi'
+
     # Install nvm (latest stable)
     info "Installing nvm..."
     msb exec "${SANDBOX_NAME}" -- bash -c '
