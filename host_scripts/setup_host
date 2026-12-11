@@ -3,15 +3,25 @@ set -euo pipefail
 
 echo "=== Microsandbox Host Setup ==="
 
+# Resolve privilege escalation: run directly as root, otherwise require sudo
+if [[ $EUID -eq 0 ]]; then
+  SUDO=""
+elif command -v sudo &>/dev/null; then
+  SUDO="sudo"
+else
+  echo "ERROR: Not running as root and sudo is not available." >&2
+  exit 1
+fi
+
 # 0. Update system packages
 echo "Updating system packages..."
-sudo apt-get update -qq
-sudo apt-get upgrade -y -qq
+${SUDO} apt-get update -qq
+${SUDO} apt-get upgrade -y -qq
 echo "System packages updated."
 
-# 1. Install curl, git, and openssh-server
-echo "Installing curl, git, openssh-server..."
-sudo apt-get install -y -qq curl git openssh-server
+# 1. Install curl, git, wget, jq, and openssh-server
+echo "Installing curl, git, wget, jq, openssh-server..."
+${SUDO} apt-get install -y -qq curl git wget jq openssh-server
 
 if command -v curl &>/dev/null; then
   echo "curl installed: $(curl --version | head -1)"
@@ -19,15 +29,21 @@ fi
 if command -v git &>/dev/null; then
   echo "git installed: $(git --version)"
 fi
-if command -v sshd &>/dev/null; then
-  echo "openssh-server installed: $(sshd -V 2>&1 | head -1)"
+if command -v wget &>/dev/null; then
+  echo "wget installed: $(wget --version | head -1)"
+fi
+if command -v jq &>/dev/null; then
+  echo "jq installed: $(jq --version)"
+fi
+if dpkg-query -W -f='${Version}' openssh-server &>/dev/null; then
+  echo "openssh-server installed: $(dpkg-query -W -f='${Version}' openssh-server)"
 fi
 
 # Clean up orphaned packages from upgrade and install
-sudo apt-get autoremove -y -qq 2>/dev/null || true
+${SUDO} apt-get autoremove -y -qq 2>/dev/null || true
 
 # Start SSH service
-sudo systemctl enable --now ssh 2>/dev/null || true
+${SUDO} systemctl enable --now ssh 2>/dev/null || true
 
 # Create ~/bin for user scripts and ensure it's on PATH
 mkdir -p ~/bin
@@ -40,7 +56,11 @@ fi
 # 2. Install / update nvm
 export NVM_DIR="$HOME/.nvm"
 
-NVM_VERSION=$(curl -s https://api.github.com/repos/nvm-sh/nvm/tags | jq -r '.[0].name')
+NVM_VERSION=$(curl -fs https://api.github.com/repos/nvm-sh/nvm/releases/latest | jq -r '.tag_name // empty')
+if [[ ! "$NVM_VERSION" =~ ^v[0-9]+\.[0-9]+ ]]; then
+  echo "ERROR: Could not determine latest nvm version" >&2
+  exit 1
+fi
 echo "Latest nvm version: $NVM_VERSION"
 curl -o- "https://raw.githubusercontent.com/nvm-sh/nvm/${NVM_VERSION}/install.sh" | bash
 
