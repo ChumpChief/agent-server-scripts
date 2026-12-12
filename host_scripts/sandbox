@@ -184,10 +184,10 @@ cmd_provision() {
     info "Waiting for sandbox to boot..."
     wait_for_ready
 
-    # Copy init resources into the sandbox
+    # Copy init resources into the sandbox (staged in /tmp; the init script
+    # places them at their final locations, which may depend on the sandbox user)
     info "Copying init resources into sandbox..."
-    msb exec "${SANDBOX_NAME}" -- bash -c 'mkdir -p ~/.pi/agent /tmp'
-    msb cp -q "${RESOURCES_DIR}/AGENTS.md" "${SANDBOX_NAME}:/root/.pi/agent/AGENTS.md"
+    msb cp -q "${RESOURCES_DIR}/AGENTS.md" "${SANDBOX_NAME}:/tmp/AGENTS.md"
     msb cp -q "${RESOURCES_DIR}/init_sandbox.sh" "${SANDBOX_NAME}:/tmp/init_sandbox.sh"
 
     # Run all in-sandbox initialization in one ordered pass.

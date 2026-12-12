@@ -145,8 +145,15 @@ if [[ -n "${GITHUB_TOKEN:-}" ]]; then
 fi
 
 # ──────────────────────────────────────────────────────────────
-# 7. pi settings: llama.cpp server URL
+# 7. pi settings and global AGENTS.md
 # ──────────────────────────────────────────────────────────────
+
+# Place the global AGENTS.md staged by the host at /tmp/AGENTS.md under
+# $HOME/.pi/agent (works for any sandbox user, not just root)
+if [[ -f /tmp/AGENTS.md ]]; then
+    mkdir -p "$HOME/.pi/agent"
+    mv /tmp/AGENTS.md "$HOME/.pi/agent/AGENTS.md"
+fi
 
 if [[ -n "$LLAMA_URL" ]]; then
     log "Configuring llama.cpp server URL: ${LLAMA_URL}"
