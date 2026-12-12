@@ -35,8 +35,8 @@ fi
 if command -v jq &>/dev/null; then
   echo "jq installed: $(jq --version)"
 fi
-if dpkg-query -W -f='${Version}' openssh-server &>/dev/null; then
-  echo "openssh-server installed: $(dpkg-query -W -f='${Version}' openssh-server)"
+if command -v sshd &>/dev/null; then
+  echo "openssh-server installed: $(sshd -V 2>&1 | head -1)"
 fi
 
 # Clean up orphaned packages from upgrade and install
