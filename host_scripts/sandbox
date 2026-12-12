@@ -161,6 +161,29 @@ cmd_provision() {
     # Collect configuration interactively
     prompt_config
 
+    # msb substitutes the GITHUB_TOKEN@... secret host-side at the network
+    # boundary (the sandbox only ever sees a placeholder), so it must resolve
+    # the real value from the host environment.
+    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+        # Export for this run's msb processes.
+        export GITHUB_TOKEN
+
+        # Persist in the host's ~/.bashrc so future msb processes (e.g.
+        # `msb start` after a reboot) can resolve the secret from the
+        # environment. This is the host, not the sandbox — see README.
+        # Deliberately done immediately after validation, before any
+        # provisioning steps: if provisioning later fails, the token is
+        # already preserved and doesn't have to be re-entered on the next
+        # run.
+        info "Persisting GITHUB_TOKEN in ~/.bashrc..."
+        if grep -q "export GITHUB_TOKEN=" ~/.bashrc 2>/dev/null; then
+            sed -i "/export GITHUB_TOKEN=/d" ~/.bashrc
+        fi
+        # %q escapes the token for the shell, so values containing quotes,
+        # $, backslashes, etc. survive sourcing ~/.bashrc intact.
+        printf 'export GITHUB_TOKEN=%q\n' "${GITHUB_TOKEN}" >> ~/.bashrc
+    fi
+
     info "Provisioning sandbox '${SANDBOX_NAME}'..."
 
     # Ensure image is available
@@ -175,14 +198,6 @@ cmd_provision() {
         error "  msb remove ${SANDBOX_NAME}               # delete the existing sandbox"
         error "  ./sandbox provision                       # create with a different name"
         exit 1
-    fi
-
-    # msb substitutes the GITHUB_TOKEN@... secret host-side at the network
-    # boundary (the sandbox only ever sees a placeholder), so it must resolve
-    # the real value from the host environment. Export it so msb inherits it
-    # on first run, before it's been persisted to ~/.bashrc below.
-    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        export GITHUB_TOKEN
     fi
 
     # Build the create command with network rules
@@ -229,19 +244,6 @@ cmd_provision() {
     guest_home=$(msb exec -q "${SANDBOX_NAME}" -- bash -c 'echo $HOME' | tr -d '\r\n')
     guest_workdir="${WORKDIR/#\~/$guest_home}"
     msb modify "${SANDBOX_NAME}" --workdir "${guest_workdir}" --restart
-
-    # Persist GITHUB_TOKEN in the host's ~/.bashrc so future msb processes
-    # (e.g. `msb start` after a reboot) can resolve the secret from the
-    # environment. This is the host, not the sandbox — see README.
-    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        info "Persisting GITHUB_TOKEN in ~/.bashrc..."
-        if grep -q "export GITHUB_TOKEN=" ~/.bashrc 2>/dev/null; then
-            sed -i "/export GITHUB_TOKEN=/d" ~/.bashrc
-        fi
-        # %q escapes the token for the shell, so values containing quotes,
-        # $, backslashes, etc. survive sourcing ~/.bashrc intact.
-        printf 'export GITHUB_TOKEN=%q\n' "${GITHUB_TOKEN}" >> ~/.bashrc
-    fi
 
     info "Sandbox '${SANDBOX_NAME}' provisioned successfully!"
 }
