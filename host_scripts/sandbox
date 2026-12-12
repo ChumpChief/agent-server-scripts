@@ -177,9 +177,10 @@ cmd_provision() {
         exit 1
     fi
 
-    # Export so msb can resolve GITHUB_TOKEN@host at runtime.
-    # On first run the token is only a local variable (not yet in .bashrc),
-    # so msb wouldn't inherit it otherwise.
+    # msb substitutes the GITHUB_TOKEN@... secret host-side at the network
+    # boundary (the sandbox only ever sees a placeholder), so it must resolve
+    # the real value from the host environment. Export it so msb inherits it
+    # on first run, before it's been persisted to ~/.bashrc below.
     if [[ -n "${GITHUB_TOKEN:-}" ]]; then
         export GITHUB_TOKEN
     fi
@@ -225,7 +226,9 @@ cmd_provision() {
     info "Configuring default workdir..."
     msb modify "${SANDBOX_NAME}" --workdir "${WORKDIR}" --restart
 
-    # Persist GITHUB_TOKEN in ~/.bashrc so msb start works after reboots
+    # Persist GITHUB_TOKEN in the host's ~/.bashrc so future msb processes
+    # (e.g. `msb start` after a reboot) can resolve the secret from the
+    # environment. This is the host, not the sandbox — see README.
     if [[ -n "${GITHUB_TOKEN:-}" ]]; then
         info "Persisting GITHUB_TOKEN in ~/.bashrc..."
         if grep -q "export GITHUB_TOKEN=" ~/.bashrc 2>/dev/null; then

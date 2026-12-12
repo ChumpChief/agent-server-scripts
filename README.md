@@ -100,3 +100,17 @@ The `provision` command also prompts interactively for:
 | llama.cpp host | `LLAMA_HOST` | Hostname of the llama.cpp server (prompted only if unset) |
 | llama.cpp port | `LLAMA_PORT` | Port of the llama.cpp server (prompted only if unset) |
 | GitHub token | `GITHUB_TOKEN` | Classic PAT for repo/workflow access |
+
+### How the GitHub token is handled
+
+The real token never enters the sandbox. It is bound to the sandbox as an
+msb secret (`--secret GITHUB_TOKEN@github.com,...`): the guest environment
+receives a placeholder, and msb substitutes the real value host-side at the
+network boundary, only on egress to the allowed GitHub hosts. Requests anywhere
+else see only the meaningless placeholder.
+
+The token *is* persisted in the **host's** `~/.bashrc` (shell-escaped). This is
+required, not a leak: msb resolves `GITHUB_TOKEN@...` from the host environment
+when performing the substitution, so it must be available to `msb start` after
+reboots. Note the host rc therefore holds the plaintext token, protected only
+by normal host file permissions.
