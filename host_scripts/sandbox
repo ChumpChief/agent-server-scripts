@@ -34,6 +34,12 @@ PACKAGES="${PACKAGES:-gh neovim git curl jq tmux build-essential fd-find ripgrep
 # Shell to use for interactive sessions
 SHELL="${SHELL:-/bin/bash}"
 
+# Resolve the resources directory relative to this script, so it works both
+# from a repo clone and from the ~/bin copy laid down by setup_host
+# (~/bin/../sandbox_resources == ~/sandbox_resources).
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RESOURCES_DIR="${SCRIPT_DIR}/../sandbox_resources"
+
 # Default working directory for SSH login, SFTP, and exec
 WORKDIR="${WORKDIR:-~/git}"
 
@@ -178,81 +184,30 @@ cmd_provision() {
     info "Waiting for sandbox to boot..."
     wait_for_ready
 
-    # Run initialization: apt update, upgrade, install packages
-    info "Running apt update..."
-    msb exec "${SANDBOX_NAME}" -- bash -c "apt-get update -y"
+    # Copy init resources into the sandbox
+    info "Copying init resources into sandbox..."
+    msb exec "${SANDBOX_NAME}" -- bash -c 'mkdir -p ~/.pi/agent /tmp'
+    msb cp -q "${RESOURCES_DIR}/AGENTS.md" "${SANDBOX_NAME}:/root/.pi/agent/AGENTS.md"
+    msb cp -q "${RESOURCES_DIR}/init_sandbox.sh" "${SANDBOX_NAME}:/tmp/init_sandbox.sh"
 
-    info "Running apt upgrade..."
-    msb exec "${SANDBOX_NAME}" -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get upgrade -y"
-
-    if [[ -n "${PACKAGES}" ]]; then
-        info "Installing packages: ${PACKAGES}"
-        msb exec "${SANDBOX_NAME}" -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y ${PACKAGES}"
-    fi
-
-    # Debian's fd-find package installs as 'fdfind'; symlink it as 'fd'
-    info "Linking fdfind as fd..."
-    msb exec "${SANDBOX_NAME}" -- bash -c 'if command -v fdfind &>/dev/null; then ln -sf /usr/bin/fdfind /usr/local/bin/fd; fi'
-
-    # Install nvm (latest stable)
-    info "Installing nvm..."
-    msb exec "${SANDBOX_NAME}" -- bash -c '
-      NVM_VERSION=$(curl -fs https://api.github.com/repos/nvm-sh/nvm/releases/latest | jq -r ".tag_name // empty")
-      if [[ ! "$NVM_VERSION" =~ ^v[0-9]+\.[0-9]+ ]]; then
-        echo "ERROR: Could not determine latest nvm version" >&2
-        exit 1
-      fi
-      curl -o- "https://raw.githubusercontent.com/nvm-sh/nvm/${NVM_VERSION}/install.sh" | bash
-    '
-
-    # Install Node.js LTS via nvm
-    info "Installing Node.js LTS..."
-    msb exec "${SANDBOX_NAME}" -- bash -l -c 'nvm install --lts'
-
-    # Install pi
-    info "Installing pi..."
-    msb exec "${SANDBOX_NAME}" -- bash -l -c 'npm install -g --ignore-scripts @earendil-works/pi-coding-agent'
-
-    # Install pi-llama-cpp extension
-    info "Installing pi-llama-cpp..."
-    msb exec "${SANDBOX_NAME}" -- bash -l -c 'pi install npm:pi-llama-cpp'
-
-    # Configure git user identity
-    info "Configuring git user identity..."
-    msb exec "${SANDBOX_NAME}" -- bash -l -c 'git config --global user.name "${GIT_USER_NAME:-ChumpChief-bot}" && git config --global user.email "${GIT_USER_EMAIL:-chump.chief.bot@gmail.com}"'
-
-    # Create ~/git directory for projects
-    info "Creating ~/git directory..."
-    msb exec "${SANDBOX_NAME}" -- bash -l -c 'mkdir -p ~/git'
-
-    # Set sandbox workdir (SFTP/exec) and configure SSH login cd
-    # Workdir must be set after the directory exists (create validates existence)
-    info "Configuring default login directory..."
-    msb modify "${SANDBOX_NAME}" --workdir "${WORKDIR}" --restart
-    msb exec "${SANDBOX_NAME}" -- bash -l -c "echo \"cd ${WORKDIR}\" >> ~/.bashrc"
-
-    # Configure gh CLI credential helper so git push/pull use GITHUB_TOKEN
-    # gh will use GITHUB_TOKEN from the environment (injected via --secret)
-    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        info "Configuring gh credential helper..."
-        msb exec "${SANDBOX_NAME}" -- bash -l -c 'gh auth setup-git'
-    fi
-
-    # Install global AGENTS.md for pi
-    info "Installing pi AGENTS.md..."
-    msb exec "${SANDBOX_NAME}" -- bash -l -c 'mkdir -p ~/.pi/agent'
-    msb cp -q ~/sandbox_resources/AGENTS.md "${SANDBOX_NAME}:/root/.pi/agent/AGENTS.md"
-
-    # Configure llama.cpp server URL in pi settings
+    # Run all in-sandbox initialization in one ordered pass.
+    # Config is passed explicitly so host env overrides actually take effect.
+    local init_args=()
+    init_args+=(--git-name "${GIT_USER_NAME:-ChumpChief-bot}")
+    init_args+=(--git-email "${GIT_USER_EMAIL:-chump.chief.bot@gmail.com}")
+    init_args+=(--workdir "${WORKDIR}")
+    init_args+=(--packages "${PACKAGES}")
     if [[ -n "${LLAMA_HOST:-}" ]]; then
-        local LLAMA_URL="${LLAMA_HOST}:${LLAMA_PORT}"
-        info "Configuring llama.cpp server URL..."
-        msb exec "${SANDBOX_NAME}" -- bash -l -c "
-          LLM_URL='http://${LLAMA_URL}'
-          jq '.llamaServerUrl = \$url' --arg url \"\$LLM_URL\" ~/.pi/agent/settings.json > ~/.pi/agent/settings.json.tmp \\
-            && mv ~/.pi/agent/settings.json.tmp ~/.pi/agent/settings.json
-        "
+        init_args+=(--llama-url "http://${LLAMA_HOST}:${LLAMA_PORT}")
     fi
+
+    info "Running sandbox initialization..."
+    msb exec "${SANDBOX_NAME}" -- bash /tmp/init_sandbox.sh "${init_args[@]}"
+
+    # Set sandbox workdir (SFTP/exec)
+    # Workdir must be set after the directory exists (create validates existence)
+    info "Configuring default workdir..."
+    msb modify "${SANDBOX_NAME}" --workdir "${WORKDIR}" --restart
 
     # Persist GITHUB_TOKEN in ~/.bashrc so msb start works after reboots
     if [[ -n "${GITHUB_TOKEN:-}" ]]; then

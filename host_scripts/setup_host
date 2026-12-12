@@ -77,7 +77,7 @@ fi
 # 3. Install / update Node.js LTS and set as default
 echo "Installing latest Node.js LTS..."
 nvm install --lts
-nvm alias default lts/*
+nvm alias default 'lts/*'
 nvm use default
 echo "Node.js $(node --version) installed and set as default."
 
