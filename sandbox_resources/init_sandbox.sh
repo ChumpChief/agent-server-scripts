@@ -33,6 +33,9 @@ PACKAGES="gh neovim git curl jq tmux build-essential fd-find ripgrep"
 LLAMA_URL=""
 
 usage() {
+    # Print the header comment block (lines 3-18 of this file) with the
+    # leading "# " stripped. Note: the line range is hardcoded, so keep it
+    # in sync if the header comment changes.
     sed -n '3,18p' "$0" | sed 's/^# \?//'
 }
 
