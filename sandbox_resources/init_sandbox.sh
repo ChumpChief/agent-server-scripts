@@ -117,7 +117,7 @@ log "Installing pi-llama-cpp..."
 pi install npm:pi-llama-cpp
 
 # ──────────────────────────────────────────────────────────────
-# 4. Git identity (passed explicitly from the host — no env forwarding needed)
+# 4. Git identity (values passed from the host via --git-name/--git-email flags)
 # ──────────────────────────────────────────────────────────────
 
 log "Configuring git user identity: ${GIT_NAME} <${GIT_EMAIL}>"
