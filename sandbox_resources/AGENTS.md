@@ -16,4 +16,8 @@ This is a development sandbox running [pi](https://pi.dev).
 - Don't open a PR without explicit user permission.
 - Once a PR has been opened, don't push changes to the branch without
   explicit user permission.
+- `origin` is the working fork and `upstream` is the source of truth; push
+  topic branches to `origin` and open PRs against `upstream`'s `main`.
+- After a PR merges, fast-forward local `main` from `upstream`, push it to
+  `origin`, and delete the topic branch locally and on `origin`.
 - LLM is provided by an external llama.cpp server.
