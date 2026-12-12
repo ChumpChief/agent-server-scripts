@@ -222,9 +222,13 @@ cmd_provision() {
 
     # Set workdir via modify after running initialization: `msb create` rejects
     # a --workdir that doesn't exist yet, and the directory is created by the
-    # init script above.
+    # init script above. msb requires an absolute guest path, so expand a
+    # leading ~ against the guest's home (not the host's).
     info "Configuring default workdir..."
-    msb modify "${SANDBOX_NAME}" --workdir "${WORKDIR}" --restart
+    local guest_home guest_workdir
+    guest_home=$(msb exec -q "${SANDBOX_NAME}" -- bash -c 'echo $HOME' | tr -d '\r\n')
+    guest_workdir="${WORKDIR/#\~/$guest_home}"
+    msb modify "${SANDBOX_NAME}" --workdir "${guest_workdir}" --restart
 
     # Persist GITHUB_TOKEN in the host's ~/.bashrc so future msb processes
     # (e.g. `msb start` after a reboot) can resolve the secret from the
