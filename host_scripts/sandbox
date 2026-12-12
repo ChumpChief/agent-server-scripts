@@ -74,31 +74,34 @@ wait_for_ready() {
     die "Sandbox did not become responsive in 30 seconds"
 }
 
-# Build the common msb create/run argument list from config
+# Build the common msb create/run argument list from config.
+# Appends directly into the array named by its first argument (via nameref),
+# so values containing spaces or newlines survive intact.
 build_create_args() {
-    local args=()
-    args+=(-n "${SANDBOX_NAME}")
-    args+=(-c "${CPUS}")
-    args+=(-m "${MEMORY}")
-    args+=(--oci-upper-size "${OCI_UPPER_SIZE}")
-    args+=(--shell "${SHELL}")
+    local -n out_args=$1
+    out_args+=(-n "${SANDBOX_NAME}")
+    out_args+=(-c "${CPUS}")
+    out_args+=(-m "${MEMORY}")
+    out_args+=(--oci-upper-size "${OCI_UPPER_SIZE}")
+    out_args+=(--shell "${SHELL}")
 
     # Base network rules
     for rule in "${BASE_NET_RULES[@]}"; do
-        args+=(--net-rule "${rule}")
+        out_args+=(--net-rule "${rule}")
     done
 
     # Llama.cpp server rule (format: allow@host:tcp:port)
     if [[ -n "${LLAMA_HOST:-}" ]]; then
-        args+=(--net-rule "allow@${LLAMA_HOST}:tcp:${LLAMA_PORT}")
+        if [[ -z "${LLAMA_PORT:-}" ]]; then
+            die "LLAMA_PORT must be set when LLAMA_HOST is set."
+        fi
+        out_args+=(--net-rule "allow@${LLAMA_HOST}:tcp:${LLAMA_PORT}")
     fi
 
     # GitHub token secret (if provided)
     if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        args+=(--secret "GITHUB_TOKEN@github.com,api.github.com,*.githubusercontent.com")
+        out_args+=(--secret "GITHUB_TOKEN@github.com,api.github.com,*.githubusercontent.com")
     fi
-
-    printf '%s\n' "${args[@]}"
 }
 
 # Prompt user for provisioning values
@@ -172,9 +175,7 @@ cmd_provision() {
 
     # Build the create command with network rules
     local create_args=()
-    while IFS= read -r arg; do
-        create_args+=("$arg")
-    done < <(build_create_args)
+    build_create_args create_args
 
     # Create the sandbox (background mode = persistent)
     info "Creating sandbox (image=${IMAGE}, cpus=${CPUS}, mem=${MEMORY})..."
@@ -198,6 +199,9 @@ cmd_provision() {
     init_args+=(--workdir "${WORKDIR}")
     init_args+=(--packages "${PACKAGES}")
     if [[ -n "${LLAMA_HOST:-}" ]]; then
+        if [[ -z "${LLAMA_PORT:-}" ]]; then
+            die "LLAMA_PORT must be set when LLAMA_HOST is set."
+        fi
         init_args+=(--llama-url "http://${LLAMA_HOST}:${LLAMA_PORT}")
     fi
 
