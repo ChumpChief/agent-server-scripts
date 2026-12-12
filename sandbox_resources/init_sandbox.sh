@@ -149,7 +149,7 @@ fi
 # ──────────────────────────────────────────────────────────────
 
 # Place the global AGENTS.md staged by the host at /tmp/AGENTS.md under
-# $HOME/.pi/agent (works for any sandbox user, not just root)
+# $HOME/.pi/agent
 if [[ -f /tmp/AGENTS.md ]]; then
     mkdir -p "$HOME/.pi/agent"
     mv /tmp/AGENTS.md "$HOME/.pi/agent/AGENTS.md"
