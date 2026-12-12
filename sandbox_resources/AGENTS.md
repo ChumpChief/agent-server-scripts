@@ -11,6 +11,8 @@ This is a development sandbox running [pi](https://pi.dev).
 - Pause for user review before committing by default; commit without
   confirmation only when the user has asked you to commit (e.g., "committing
   in reasonable increments as you go").
+- Don't push a branch to its remote for the first time without explicit
+  user permission.
 - Don't open a PR without explicit user permission.
 - Once a PR has been opened, don't push changes to the branch without
   explicit user permission.
