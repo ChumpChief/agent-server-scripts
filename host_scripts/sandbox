@@ -116,8 +116,10 @@ prompt_config() {
     info "=== AI Server ==="
     read -rp "[sandbox] Enter llama.cpp server host (e.g. example-server-name): " LLAMA_HOST
     read -rp "[sandbox] Enter llama.cpp server port (e.g. 8080): " LLAMA_PORT
-    if [[ -n "${LLAMA_HOST:-}" ]]; then
-        [[ -z "${LLAMA_PORT:-}" ]] && die "Server port is required when host is provided."
+    if [[ -n "${LLAMA_HOST:-}" && -z "${LLAMA_PORT:-}" ]]; then
+        die "Server port is required when host is provided."
+    elif [[ -z "${LLAMA_HOST:-}" && -n "${LLAMA_PORT:-}" ]]; then
+        die "Server host is required when port is provided."
     fi
 
     info "=== GitHub Token (optional) ==="
