@@ -204,8 +204,9 @@ cmd_provision() {
     info "Running sandbox initialization..."
     msb exec "${SANDBOX_NAME}" -- bash /tmp/init_sandbox.sh "${init_args[@]}"
 
-    # Set sandbox workdir (SFTP/exec)
-    # Workdir must be set after the directory exists (create validates existence)
+    # Set workdir via modify after running initialization: `msb create` rejects
+    # a --workdir that doesn't exist yet, and the directory is created by the
+    # init script above.
     info "Configuring default workdir..."
     msb modify "${SANDBOX_NAME}" --workdir "${WORKDIR}" --restart
 
