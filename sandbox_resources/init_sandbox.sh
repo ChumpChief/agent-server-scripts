@@ -76,6 +76,11 @@ if [[ -n "$PACKAGES" ]]; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y $PACKAGES
 fi
 
+# Clean up orphans left behind by the upgrade and install transactions
+# (safe: only removes auto-installed deps nothing requires anymore)
+log "Removing orphaned packages..."
+DEBIAN_FRONTEND=noninteractive apt-get autoremove -y
+
 # Debian's fd-find package installs as 'fdfind'; symlink it as 'fd'
 if command -v fdfind &>/dev/null; then
     log "Linking fdfind as fd..."
