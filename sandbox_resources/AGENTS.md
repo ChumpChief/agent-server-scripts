@@ -2,7 +2,7 @@
 
 This is a development sandbox running [pi](https://pi.dev).
 
-## General Guidelines
+## Branching and commits
 
 - Never commit directly to `main`; do all changes on a topic branch, and
   create the branch before making any edits.
@@ -11,6 +11,9 @@ This is a development sandbox running [pi](https://pi.dev).
 - Pause for user review before committing by default; commit without
   confirmation only when the user has asked you to commit (e.g., "committing
   in reasonable increments as you go").
+
+## Remotes and pull requests
+
 - Don't push a branch to its remote for the first time without explicit
   user permission.
 - Don't open a PR without explicit user permission.
@@ -20,4 +23,7 @@ This is a development sandbox running [pi](https://pi.dev).
   topic branches to `origin` and open PRs against `upstream`'s `main`.
 - After a PR merges, fast-forward local `main` from `upstream`, push it to
   `origin`, and delete the topic branch locally and on `origin`.
+
+## Environment
+
 - LLM is provided by an external llama.cpp server.
