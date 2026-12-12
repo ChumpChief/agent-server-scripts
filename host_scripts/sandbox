@@ -58,7 +58,7 @@ die()     { error "$@"; exit 1; }
 # Check if sandbox exists (running or stopped)
 sandbox_exists() {
     local name="${1:-${SANDBOX_NAME}}"
-    msb list -q 2>/dev/null | grep -q "^${name}$"
+    msb list -q 2>/dev/null | grep -Fxq "${name}"
 }
 
 # Wait for the sandbox to be fully booted and responsive
