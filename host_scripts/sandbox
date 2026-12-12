@@ -231,7 +231,9 @@ cmd_provision() {
         if grep -q "export GITHUB_TOKEN=" ~/.bashrc 2>/dev/null; then
             sed -i "/export GITHUB_TOKEN=/d" ~/.bashrc
         fi
-        echo "export GITHUB_TOKEN=\"${GITHUB_TOKEN}\"" >> ~/.bashrc
+        # %q escapes the token for the shell, so values containing quotes,
+        # $, backslashes, etc. survive sourcing ~/.bashrc intact.
+        printf 'export GITHUB_TOKEN=%q\n' "${GITHUB_TOKEN}" >> ~/.bashrc
     fi
 
     info "Sandbox '${SANDBOX_NAME}' provisioned successfully!"
