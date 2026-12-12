@@ -8,6 +8,10 @@ This is a development sandbox running [pi](https://pi.dev).
   create the branch before making any edits.
 - Continue related work on the existing topic branch; start a fresh one only
   for unrelated changes or when asked.
-- Don't open a PR without explicit user permission
-- Once a PR has been opened, don't push changes to the branch without explicit user permission
-- LLM is provided by an external llama.cpp server
+- Pause for user review before committing by default; commit without
+  confirmation only when the user has asked you to commit (e.g., "committing
+  in reasonable increments as you go").
+- Don't open a PR without explicit user permission.
+- Once a PR has been opened, don't push changes to the branch without
+  explicit user permission.
+- LLM is provided by an external llama.cpp server.
