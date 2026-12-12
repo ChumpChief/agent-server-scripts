@@ -114,8 +114,14 @@ prompt_config() {
     [[ -z "${SANDBOX_NAME}" ]] && die "Sandbox name is required."
 
     info "=== AI Server ==="
-    read -rp "[sandbox] Enter llama.cpp server host (e.g. example-server-name): " LLAMA_HOST
-    read -rp "[sandbox] Enter llama.cpp server port (e.g. 8080): " LLAMA_PORT
+    # Host/port can be preset via the LLAMA_HOST/LLAMA_PORT environment
+    # variables (like every other config knob); only prompt for what's unset.
+    if [[ -z "${LLAMA_HOST:-}" ]]; then
+        read -rp "[sandbox] Enter llama.cpp server host (e.g. example-server-name): " LLAMA_HOST
+    fi
+    if [[ -z "${LLAMA_PORT:-}" ]]; then
+        read -rp "[sandbox] Enter llama.cpp server port (e.g. 8080): " LLAMA_PORT
+    fi
     if [[ -n "${LLAMA_HOST:-}" && -z "${LLAMA_PORT:-}" ]]; then
         die "Server port is required when host is provided."
     elif [[ -z "${LLAMA_HOST:-}" && -n "${LLAMA_PORT:-}" ]]; then
