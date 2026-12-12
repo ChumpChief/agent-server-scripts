@@ -31,8 +31,11 @@ BASE_NET_RULES=("allow@host" "allow@public")
 # Packages to install during provisioning (space-separated)
 PACKAGES="${PACKAGES:-gh neovim git curl jq tmux build-essential fd-find ripgrep}"
 
-# Shell to use for interactive sessions
-SHELL="${SHELL:-/bin/bash}"
+# Shell to use for interactive sessions.
+# Deliberately not $SHELL: that var is always set in interactive shells
+# (e.g. /bin/zsh), so a ${SHELL:-default} fallback would never fire and the
+# user's login shell would silently leak into the sandbox config.
+SANDBOX_SHELL="${SANDBOX_SHELL:-/bin/bash}"
 
 # Resolve the resources directory relative to this script, so it works both
 # from a repo clone and from the ~/bin copy laid down by setup_host
@@ -83,7 +86,7 @@ build_create_args() {
     out_args+=(-c "${CPUS}")
     out_args+=(-m "${MEMORY}")
     out_args+=(--oci-upper-size "${OCI_UPPER_SIZE}")
-    out_args+=(--shell "${SHELL}")
+    out_args+=(--shell "${SANDBOX_SHELL}")
 
     # Base network rules
     for rule in "${BASE_NET_RULES[@]}"; do
