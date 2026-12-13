@@ -243,7 +243,9 @@ cmd_provision() {
     # leading ~ against the guest's home (not the host's).
     info "Configuring default workdir..."
     local guest_home guest_workdir
-    guest_home=$(msb exec -q "${SANDBOX_NAME}" -- bash -c 'echo $HOME' | tr -d '\r\n')
+    guest_home=$(msb exec -q "${SANDBOX_NAME}" -- bash -c 'echo $HOME' | tr -d '\r\n') \
+        || die "Could not determine the home directory of sandbox '${SANDBOX_NAME}'."
+    [[ -n "$guest_home" ]] || die "Could not determine the home directory of sandbox '${SANDBOX_NAME}'."
     guest_workdir="${WORKDIR/#\~/$guest_home}"
     msb modify "${SANDBOX_NAME}" --workdir "${guest_workdir}" --restart
 
@@ -279,6 +281,16 @@ cmd_extract() {
     workdir=$(msb inspect "$name" --format json | jq -r '.config.runtime.workdir // empty') \
         || die "Could not inspect sandbox '${name}'."
     [[ -n "$workdir" ]] || die "Could not determine the workdir of sandbox '${name}'."
+
+    # The config reports the workdir with ~ (e.g. ~/git), but msb cp needs an
+    # absolute path inside the sandbox, so expand ~ against the guest's home.
+    if [[ "$workdir" == "~" || "$workdir" == "~/"* ]]; then
+        local guest_home
+        guest_home=$(msb exec -q "$name" -- bash -c 'echo $HOME' | tr -d '\r\n') \
+            || die "Could not determine the home directory of sandbox '${name}'."
+        [[ -n "$guest_home" ]] || die "Could not determine the home directory of sandbox '${name}'."
+        workdir="${workdir/#\~/$guest_home}"
+    fi
 
     # Copy the whole workdir out, failing loudly if the transfer breaks
     msb cp -q "${name}:${workdir}/." "$dest" || die "Failed to copy workdir from sandbox '${name}'."
