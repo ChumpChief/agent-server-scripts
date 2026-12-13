@@ -5,8 +5,7 @@
 #
 # Usage:
 #   ./sandbox provision          Create the sandbox and run initial setup (interactive)
-#   ./sandbox sync-in <name>     Sync files from current dir into ~/sync in sandbox
-#   ./sandbox sync-out <name>    Sync files from ~/sync in sandbox to current dir
+#   ./sandbox extract <name>     Copy the sandbox workdir to ~/sandboxes/<name> on the host
 #
 # All other operations use msb directly, e.g.:
 #   msb ssh dev-sandbox
@@ -45,6 +44,9 @@ RESOURCES_DIR="${SCRIPT_DIR}/../sandbox_resources"
 
 # Default working directory for SSH login, SFTP, and exec
 WORKDIR="${WORKDIR:-~/git}"
+
+# Host directory where `sandbox extract` places sandbox workdirs
+SANDBOX_DIR="${SANDBOX_DIR:-~/sandboxes}"
 
 # ──────────────────────────────────────────────────────────────
 # Helpers
@@ -248,31 +250,44 @@ cmd_provision() {
     info "Sandbox '${SANDBOX_NAME}' provisioned successfully!"
 }
 
-cmd_sync_in() {
+cmd_extract() {
+    if [[ $# -ne 1 ]]; then
+        die "Usage: ./sandbox extract <name>"
+    fi
     local name="$1"
-    info "Syncing current directory into ~/sync in sandbox '${name}'..."
-
+    if [[ "$name" == */* ]]; then
+        die "Sandbox name must not contain '/': ${name}"
+    fi
     if ! sandbox_exists "$name"; then
         die "Sandbox '${name}' not found."
     fi
 
-    msb exec -q "$name" -- bash -c 'mkdir -p ~/sync'
-    tar cf - . | msb exec -q "$name" -- bash -c 'tar xf - -C ~/sync'
-    info "Sync complete."
-}
+    # Expand a leading ~ in the destination root (mkdir/rm don't do it for us)
+    local dest_root="${SANDBOX_DIR/#\~/$HOME}"
+    local dest="${dest_root}/${name}"
 
-cmd_sync_out() {
-    local name="$1"
-    info "Syncing ~/sync from sandbox '${name}' into current directory..."
+    info "Extracting workdir from sandbox '${name}' to ${dest}..."
 
-    if ! sandbox_exists "$name"; then
-        die "Sandbox '${name}' not found."
+    # Start from a clean directory so files removed in the sandbox don't
+    # linger on the host as stale copies.
+    rm -rf "$dest"
+    mkdir -p "$dest"
+
+    # Resolve the guest workdir from the sandbox's configuration. msb exec
+    # starts at / (not the configured workdir), so ask msb directly.
+    local workdir
+    workdir=$(msb inspect "$name" --format json | jq -r '.config.runtime.workdir // empty') \
+        || die "Could not inspect sandbox '${name}'."
+    [[ -n "$workdir" ]] || die "Could not determine the workdir of sandbox '${name}'."
+
+    # Copy the whole workdir out, failing loudly if the transfer breaks
+    msb cp -q "${name}:${workdir}/." "$dest" || die "Failed to copy workdir from sandbox '${name}'."
+
+    if [[ -z "$(ls -A "$dest")" ]]; then
+        info "Sandbox workdir '${workdir}' was empty."
+    else
+        info "Extracted '${workdir}' to ${dest}."
     fi
-
-    local home
-    home=$(msb exec -q "$name" -- bash -c 'echo $HOME' | tr -d '\r\n')
-    msb cp -q "$name:${home}/sync/." . 2>/dev/null
-    info "Sync complete."
 }
 
 # ──────────────────────────────────────────────────────────────
@@ -291,10 +306,9 @@ main() {
 
     case "${cmd}" in
         provision)  cmd_provision ;;
-        sync-in)    cmd_sync_in "$@" ;;
-        sync-out)   cmd_sync_out "$@" ;;
+        extract)    cmd_extract "$@" ;;
         help|--help|-h)
-            sed -n '2,15p' "$0" | sed 's/^# \?//'
+            sed -n '2,14p' "$0" | sed 's/^# \?//'
             ;;
         *)
             die "Unknown command: ${cmd}"
