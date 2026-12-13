@@ -270,10 +270,11 @@ cmd_extract() {
 
     info "Extracting workdir from sandbox '${name}' to ${dest}..."
 
-    # Start from a clean directory so files removed in the sandbox don't
-    # linger on the host as stale copies.
+    # Remove any previous extraction so files deleted in the sandbox don't
+    # linger on the host as stale copies. Deliberately left nonexistent:
+    # msb cp copies a guest directory's *contents* directly into a new
+    # destination, but nests the directory inside a pre-existing one.
     rm -rf "$dest"
-    mkdir -p "$dest"
 
     # Resolve the guest workdir from the sandbox's configuration. msb exec
     # starts at / (not the configured workdir), so ask msb directly.
@@ -293,7 +294,7 @@ cmd_extract() {
     fi
 
     # Copy the whole workdir out, failing loudly if the transfer breaks
-    msb cp -q "${name}:${workdir}/." "$dest" || die "Failed to copy workdir from sandbox '${name}'."
+    msb cp -q "${name}:${workdir}" "$dest" || die "Failed to copy workdir from sandbox '${name}'."
 
     if [[ -z "$(ls -A "$dest")" ]]; then
         info "Sandbox workdir '${workdir}' was empty."
