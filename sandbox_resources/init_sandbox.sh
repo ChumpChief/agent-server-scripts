@@ -117,12 +117,13 @@ log "Installing pi-llama-cpp..."
 pi install npm:pi-llama-cpp
 
 # ──────────────────────────────────────────────────────────────
-# 4. Git identity (values passed from the host via --git-name/--git-email flags)
+# 4. Git identity and defaults (values passed from the host via --git-name/--git-email flags)
 # ──────────────────────────────────────────────────────────────
 
 log "Configuring git user identity: ${GIT_NAME} <${GIT_EMAIL}>"
 git config --global user.name "$GIT_NAME"
 git config --global user.email "$GIT_EMAIL"
+git config --global init.defaultBranch main
 
 # ──────────────────────────────────────────────────────────────
 # 5. Default working directory + login cd

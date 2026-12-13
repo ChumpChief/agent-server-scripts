@@ -118,6 +118,10 @@ else
   done
 fi
 
+# 7. Set git defaults
+echo "Setting git defaults..."
+git config --global init.defaultBranch main
+
 echo ""
 echo "=== Host setup complete ==="
 echo "  Node.js:         $(node --version)"

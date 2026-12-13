@@ -53,7 +53,7 @@ Provisioning installs the following inside the sandbox:
 - nvm + Node.js (latest LTS)
 - [pi](https://github.com/earendil-works/pi-coding-agent) (global npm install)
 - `pi-llama-cpp` extension
-- Git user identity (configurable via env vars)
+- Git user identity (configurable via env vars) and default branch (`main`)
 - llama.cpp server URL in pi settings
 - Default working directory set to `~/git` on SSH login
 
