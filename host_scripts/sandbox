@@ -57,8 +57,9 @@ sandbox - Provision a persistent Debian development sandbox
           using Microsandbox (msb CLI).
 
 Usage:
-  ./sandbox provision          Create the sandbox and run initial setup (interactive)
-  ./sandbox extract <name>     Copy the sandbox workdir to ~/sandboxes/<name> on the host
+  sandbox provision            Create the sandbox and run initial setup (interactive)
+  sandbox extract <name>       Copy the sandbox workdir to ~/sandboxes/<name> on the host
+  sandbox rotate-token         Replace the GitHub token in the msb secret store
 
 All other operations use msb directly, e.g.:
   msb ssh dev-sandbox
@@ -146,6 +147,18 @@ check_file_secret_store() {
     fi
 }
 
+# Validate $GITHUB_TOKEN against the GitHub API; sets HTTP_CODE. The auth
+# header goes to curl via a config on stdin, never via -H: argv is
+# world-readable through /proc/<pid>/cmdline, so a -H flag would expose the
+# token to every local user for the duration of each request.
+github_token_is_valid() {
+    HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --config - https://api.github.com/user 2>/dev/null <<EOF
+header = "Authorization: token ${GITHUB_TOKEN}"
+EOF
+)
+    [[ "${HTTP_CODE}" == "200" ]]
+}
+
 # Store the token from $GITHUB_TOKEN in the msb host secret store under
 # $GITHUB_SECRET_REF, after verifying the file backend is active. The token
 # travels via stdin, never argv or a world-readable file.
@@ -216,16 +229,8 @@ prompt_config() {
     fi
 
     if [[ -n "${GITHUB_TOKEN}" ]]; then
-        # Validate the token is still active. The auth header goes to curl via
-        # a config on stdin, never via -H: argv is world-readable through
-        # /proc/<pid>/cmdline, so a -H flag would expose the token to every
-        # local user for the duration of each request.
         while true; do
-            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --config - https://api.github.com/user 2>/dev/null <<EOF
-header = "Authorization: token ${GITHUB_TOKEN}"
-EOF
-)
-            if [[ "${HTTP_CODE}" == "200" ]]; then
+            if github_token_is_valid; then
                 info "GITHUB_TOKEN valid -> github.com, api.github.com, *.githubusercontent.com"
                 break
             else
@@ -272,7 +277,7 @@ cmd_provision() {
         error ""
         error "Options:"
         error "  msb remove ${SANDBOX_NAME}               # delete the existing sandbox"
-        error "  ./sandbox provision                       # create with a different name"
+        error "  sandbox provision                         # create with a different name"
         exit 1
     fi
 
@@ -341,7 +346,7 @@ cmd_provision() {
 
 cmd_extract() {
     if [[ $# -ne 1 ]]; then
-        die "Usage: ./sandbox extract <name>"
+        die "Usage: sandbox extract <name>"
     fi
     check_host_deps
     local name="$1"
@@ -389,6 +394,34 @@ cmd_extract() {
     fi
 }
 
+# Prompt for a new token (hidden input), validate it against the GitHub API
+# (re-prompting on failure), and replace the stored token.
+cmd_rotate_token() {
+    check_host_deps
+
+    info "=== Rotate GitHub Token ==="
+    info "Enter the new GitHub classic PAT for the bot account (scopes: repo, workflow)"
+    info "(Ctrl+C to abort)"
+    read -rsp "[sandbox] Token: " GITHUB_TOKEN
+    echo
+
+    while true; do
+        if [[ -z "${GITHUB_TOKEN}" ]]; then
+            die "A token is required to rotate."
+        fi
+        if github_token_is_valid; then
+            break
+        fi
+        info "GITHUB_TOKEN invalid (HTTP ${HTTP_CODE}). Please enter a new one, or Ctrl+C to abort."
+        read -rsp "[sandbox] Token: " GITHUB_TOKEN
+        echo
+    done
+
+    store_github_token || die "Could not store the rotated token."
+    info "GitHub token rotated. Restart running sandboxes to pick it up:"
+    info "  msb restart <sandbox>"
+}
+
 # --------------------------------------------------------------
 # Main dispatch
 # --------------------------------------------------------------
@@ -397,15 +430,16 @@ main() {
     local cmd="${1:-help}"
     shift || true
 
-    if [[ "$cmd" == "provision" ]]; then
+    if [[ "$cmd" == "provision" || "$cmd" == "rotate-token" ]]; then
         if [[ $# -ne 0 ]]; then
-            die "Usage: ./sandbox provision"
+            die "Usage: sandbox ${cmd}"
         fi
     fi
 
     case "${cmd}" in
-        provision)  cmd_provision ;;
-        extract)    cmd_extract "$@" ;;
+        provision)     cmd_provision ;;
+        extract)       cmd_extract "$@" ;;
+        rotate-token)  cmd_rotate_token ;;
         help|--help|-h)
             usage
             ;;

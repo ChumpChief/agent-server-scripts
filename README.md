@@ -139,6 +139,6 @@ placeholder is never substituted there).
 To rotate the token later:
 
 ```bash
-printf '%s' "$NEW_TOKEN" | msb secret set github/pat --value-stdin
+sandbox rotate-token
 msb restart <sandbox>   # pick up the rotated value
 ```
