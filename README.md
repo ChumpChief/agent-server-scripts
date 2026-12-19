@@ -36,6 +36,8 @@ Run the one-liner from Quick Start, or clone the repo and run:
 
 Either way, this updates system packages, installs `curl`, `git`, `wget`, `jq`, `openssh-server`, Node.js (via nvm, latest LTS), and microsandbox globally, and configures the msb secret store to use the file backend. Downloads the latest scripts from the repo into `~/bin` (added to PATH). Re-run anytime to update.
 
+`setup_host` must be run before using the `sandbox` script.
+
 ### 2. Provision a sandbox
 
 ```bash

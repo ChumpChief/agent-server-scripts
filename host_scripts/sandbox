@@ -12,6 +12,8 @@
 #   msb exec dev-sandbox -- nvim
 #   msb stop dev-sandbox
 #
+# Prerequisite: run setup_host first.
+#
 set -euo pipefail
 
 # --------------------------------------------------------------
@@ -59,6 +61,16 @@ NC='\033[0m'
 info()    { echo -e "${GREEN}[sandbox]${NC} $*"; }
 error()   { echo -e "${RED}[sandbox]${NC} $*" >&2; }
 die()     { error "$@"; exit 1; }
+
+# Host prerequisites laid down by setup_host.
+check_host_deps() {
+    local missing=()
+    command -v msb >/dev/null 2>&1 || missing+=(msb)
+    command -v jq  >/dev/null 2>&1 || missing+=(jq)
+    if [[ ${#missing[@]} -gt 0 ]]; then
+        die "Missing required tools: ${missing[*]}. Run setup_host."
+    fi
+}
 
 # Check if sandbox exists (running or stopped)
 sandbox_exists() {
@@ -224,6 +236,8 @@ EOF
 # --------------------------------------------------------------
 
 cmd_provision() {
+    check_host_deps
+
     # Collect configuration interactively
     prompt_config
 
@@ -322,6 +336,7 @@ cmd_extract() {
     if [[ $# -ne 1 ]]; then
         die "Usage: ./sandbox extract <name>"
     fi
+    check_host_deps
     local name="$1"
     validate_sandbox_name "$name"
     if ! sandbox_exists "$name"; then
@@ -385,7 +400,7 @@ main() {
         provision)  cmd_provision ;;
         extract)    cmd_extract "$@" ;;
         help|--help|-h)
-            sed -n '2,14p' "$0" | sed 's/^# \?//'
+            sed -n '2,16p' "$0" | sed 's/^# \?//'
             ;;
         *)
             die "Unknown command: ${cmd}"
