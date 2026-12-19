@@ -5,16 +5,7 @@
 # This script runs INSIDE a freshly created microsandbox (invoked via
 # `msb exec`). It performs all in-sandbox provisioning in a single,
 # ordered, testable pass instead of a series of discrete host-side
-# `msb exec` calls.
-#
-# Usage (inside the sandbox):
-#   init_sandbox.sh [--git-name NAME] [--git-email EMAIL]
-#                   [--workdir DIR] [--llama-url URL]
-#
-# All options are optional; sensible defaults are used when omitted.
-# Configuration values are passed explicitly by the host-side `sandbox`
-# script, so host env vars (GIT_USER_NAME, GIT_USER_EMAIL, ...) have a
-# clear, visible path into the sandbox.
+# `msb exec` calls. Run with --help for usage.
 #
 set -euo pipefail
 
@@ -31,10 +22,16 @@ WORKDIR="$HOME/git"
 LLAMA_URL=""
 
 usage() {
-    # Print the header comment block (lines 3-18 of this file) with the
-    # leading "# " stripped. Note: the line range is hardcoded, so keep it
-    # in sync if the header comment changes.
-    sed -n '3,18p' "$0" | sed 's/^# \?//'
+    cat <<'EOF'
+Usage (inside the sandbox):
+  init_sandbox.sh [--git-name NAME] [--git-email EMAIL]
+                  [--workdir DIR] [--llama-url URL]
+
+All options are optional; sensible defaults are used when omitted.
+Configuration values are passed explicitly by the host-side `sandbox`
+script, so host env vars (GIT_USER_NAME, GIT_USER_EMAIL, ...) have a
+clear, visible path into the sandbox.
+EOF
 }
 
 # --------------------------------------------------------------

@@ -1,18 +1,7 @@
 #!/usr/bin/env bash
 #
 # sandbox - Provision a persistent Debian development sandbox
-#           using Microsandbox (msb CLI).
-#
-# Usage:
-#   ./sandbox provision          Create the sandbox and run initial setup (interactive)
-#   ./sandbox extract <name>     Copy the sandbox workdir to ~/sandboxes/<name> on the host
-#
-# All other operations use msb directly, e.g.:
-#   msb ssh dev-sandbox
-#   msb exec dev-sandbox -- nvim
-#   msb stop dev-sandbox
-#
-# Prerequisite: run setup_host first.
+#           using Microsandbox (msb CLI). Run `sandbox help` for usage.
 #
 set -euo pipefail
 
@@ -61,6 +50,24 @@ NC='\033[0m'
 info()    { echo -e "${GREEN}[sandbox]${NC} $*"; }
 error()   { echo -e "${RED}[sandbox]${NC} $*" >&2; }
 die()     { error "$@"; exit 1; }
+
+usage() {
+    cat <<'EOF'
+sandbox - Provision a persistent Debian development sandbox
+          using Microsandbox (msb CLI).
+
+Usage:
+  ./sandbox provision          Create the sandbox and run initial setup (interactive)
+  ./sandbox extract <name>     Copy the sandbox workdir to ~/sandboxes/<name> on the host
+
+All other operations use msb directly, e.g.:
+  msb ssh dev-sandbox
+  msb exec dev-sandbox -- nvim
+  msb stop dev-sandbox
+
+Prerequisite: run setup_host first.
+EOF
+}
 
 # Host prerequisites laid down by setup_host.
 check_host_deps() {
@@ -400,7 +407,7 @@ main() {
         provision)  cmd_provision ;;
         extract)    cmd_extract "$@" ;;
         help|--help|-h)
-            sed -n '2,16p' "$0" | sed 's/^# \?//'
+            usage
             ;;
         *)
             die "Unknown command: ${cmd}"
