@@ -48,6 +48,9 @@ WORKDIR="${WORKDIR:-~/git}"
 # Host directory where `sandbox extract` places sandbox workdirs
 SANDBOX_DIR="${SANDBOX_DIR:-~/sandboxes}"
 
+# msb host secret-store reference the GitHub token is stored under
+GITHUB_SECRET_REF="github/pat"
+
 # --------------------------------------------------------------
 # Helpers
 # --------------------------------------------------------------
@@ -102,23 +105,66 @@ build_create_args() {
         fi
         out_args+=(--net-rule "allow@${LLAMA_HOST}:tcp:${LLAMA_PORT}")
     fi
+}
 
-    # GitHub token secret (if provided)
-    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        # `headers=[Authorization]` scopes substitution to the Authorization
-        # header only (the sole header git/gh/GitHub APIs use for the token).
-        # Without it, msb would substitute in every header, letting a guest
-        # place the placeholder in a header the upstream reflects back and
-        # read the real token out of the response.
-        # `passthrough=${LLAMA_HOST}` allows requests to the AI server that
-        # carry the placeholder to go through unchanged - no substitution, and
-        # no violation-policy block either.
-        local secret_spec="GITHUB_TOKEN:headers=[Authorization]"
-        if [[ -n "${LLAMA_HOST:-}" ]]; then
-            secret_spec+=",passthrough=${LLAMA_HOST}"
-        fi
-        out_args+=(--secret "${secret_spec}@github.com,api.github.com,*.githubusercontent.com")
+# Store the token from $GITHUB_TOKEN in the msb host secret store under
+# $GITHUB_SECRET_REF. The default backend is the OS credential store
+# (keyring); headless Linux hosts typically have no Secret Service daemon,
+# in which case enable the owner-private file backend in msb's config.json
+# (0600 files under the msb home's secrets/ directory) and retry once.
+# The token travels via stdin, never argv or a world-readable file.
+store_github_token() {
+    local err
+    if err=$(printf '%s' "${GITHUB_TOKEN}" | msb secret set "${GITHUB_SECRET_REF}" --value-stdin 2>&1); then
+        return 0
     fi
+
+    info "msb secret set failed; enabling the file secret store and retrying..."
+    local config="${MSB_CONFIG_PATH:-$HOME/.microsandbox/config.json}"
+    mkdir -p "$(dirname "$config")"
+    [[ -f "$config" ]] || echo '{}' > "$config"
+    local tmp
+    tmp=$(mktemp "${config}.XXXXXX") || { error "Could not create a temporary config file."; return 1; }
+    chmod 600 "$tmp"
+    if ! jq '.secrets = ((.secrets // {}) + {store: "file"})' "$config" > "$tmp"; then
+        rm -f "$tmp"
+        error "Failed to update ${config}."
+        return 1
+    fi
+    mv "$tmp" "$config"
+
+    if ! err=$(printf '%s' "${GITHUB_TOKEN}" | msb secret set "${GITHUB_SECRET_REF}" --value-stdin 2>&1); then
+        error "msb secret set failed: ${err}"
+        return 1
+    fi
+}
+
+# Write the scoped secret definition for `msb create --secret-conf` and echo
+# its path. The value is a host secret-store reference (never a literal),
+# so the generated file contains no secret material. The caller removes the
+# file (cmd_provision traps its return).
+write_secret_conf() {
+    local path
+    path=$(mktemp) || die "Could not create a temporary secret config."
+    chmod 600 "$path"
+    {
+        printf 'GITHUB_TOKEN:\n'
+        printf '  value:\n'
+        printf '    store: "%s"\n' "${GITHUB_SECRET_REF}"
+        printf '  allow: ["github.com", "api.github.com", "*.githubusercontent.com"]\n'
+        # Scoping substitution to the Authorization header only (the sole
+        # header git/gh/GitHub APIs use for the token) prevents a reflecting
+        # upstream from returning the real token in an unrelated header.
+        printf '  substitution:\n'
+        printf '    header_fields: ["authorization"]\n'
+        # passthrough lets requests to the AI server that carry the
+        # placeholder go through unchanged - no substitution, and no
+        # violation-policy block either.
+        if [[ -n "${LLAMA_HOST:-}" ]]; then
+            printf '  passthrough: ["%s"]\n' "${LLAMA_HOST}"
+        fi
+    } > "$path"
+    printf '%s\n' "$path"
 }
 
 # Prompt user for provisioning values
@@ -175,35 +221,16 @@ cmd_provision() {
     # Collect configuration interactively
     prompt_config
 
-    # msb substitutes the GITHUB_TOKEN@... secret host-side at the network
-    # boundary (the sandbox only ever sees a placeholder), so it must resolve
-    # the real value from the host environment.
+    # Store the token in the msb host secret store. msb binds the secret to
+    # the sandbox as a store reference and resolves the real value host-side
+    # at the network boundary (the sandbox only ever sees a placeholder), so
+    # the token never enters the sandbox, ~/.bashrc, or any child process
+    # environment. Deliberately done immediately after validation, before
+    # any provisioning steps: if provisioning later fails, the token is
+    # already preserved and doesn't have to be re-entered on the next run.
     if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        # Export for this run's msb processes.
-        export GITHUB_TOKEN
-
-        # Persist in the host's ~/.bashrc so future msb processes (e.g.
-        # `msb start` after a reboot) can resolve the secret from the
-        # environment. This is the host, not the sandbox - see README.
-        # Deliberately done immediately after validation, before any
-        # provisioning steps: if provisioning later fails, the token is
-        # already preserved and doesn't have to be re-entered on the next
-        # run.
-        # %q escapes the token for the shell, so values containing quotes,
-        # $, backslashes, etc. survive sourcing ~/.bashrc intact.
-        local token_line
-        token_line="export GITHUB_TOKEN=$(printf '%q' "${GITHUB_TOKEN}")"
-        if grep -qxF "${token_line}" ~/.bashrc 2>/dev/null; then
-            # Already persisted verbatim (e.g. re-provisioning after a failed
-            # run, with the token sourced back from ~/.bashrc): nothing to do.
-            info "GITHUB_TOKEN already persisted in ~/.bashrc; skipping."
-        else
-            info "Persisting GITHUB_TOKEN in ~/.bashrc..."
-            if grep -q "export GITHUB_TOKEN=" ~/.bashrc 2>/dev/null; then
-                sed -i "/export GITHUB_TOKEN=/d" ~/.bashrc
-            fi
-            printf '%s\n' "${token_line}" >> ~/.bashrc
-        fi
+        info "Storing GITHUB_TOKEN in the msb host secret store as '${GITHUB_SECRET_REF}'..."
+        store_github_token || die "Could not store GITHUB_TOKEN in the msb secret store."
     fi
 
     info "Provisioning sandbox '${SANDBOX_NAME}'..."
@@ -225,6 +252,20 @@ cmd_provision() {
     # Build the create command with network rules
     local create_args=()
     build_create_args create_args
+
+    # Bind the GitHub token through a scoped secret config that references
+    # the host secret store; the durable sandbox config then stores only the
+    # reference, and `msb start` resolves the value from the store (no host
+    # environment variable required).
+    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+        local secret_conf
+        secret_conf=$(write_secret_conf)
+        # shellcheck disable=SC2064  # expand the path now, not at trap time
+        # RETURN covers normal completion; EXIT also fires if a later step
+        # calls die (exit) before the function returns.
+        trap "rm -f '${secret_conf}'" RETURN EXIT
+        create_args+=(--secret-conf "${secret_conf}")
+    fi
 
     # Create the sandbox (background mode = persistent)
     info "Creating sandbox (image=${IMAGE}, cpus=${CPUS}, mem=${MEMORY})..."
