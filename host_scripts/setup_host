@@ -92,7 +92,23 @@ else
   exit 1
 fi
 
-# 5. Download all host scripts from GitHub into ~/bin
+# 5. Configure the msb secret store to use the file backend
+echo "Configuring msb secret store..."
+MSB_CONFIG="${MSB_CONFIG_PATH:-$HOME/.microsandbox/config.json}"
+mkdir -p "$(dirname "$MSB_CONFIG")"
+[[ -f "$MSB_CONFIG" ]] || echo '{}' > "$MSB_CONFIG"
+TMP_CONFIG=$(mktemp)
+if jq '.secrets = ((.secrets // {}) + {store: "file"})' "$MSB_CONFIG" > "$TMP_CONFIG"; then
+    chmod 600 "$TMP_CONFIG"
+    mv "$TMP_CONFIG" "$MSB_CONFIG"
+    echo "msb secret store set to 'file' in $MSB_CONFIG"
+else
+    rm -f "$TMP_CONFIG"
+    echo "ERROR: Failed to update $MSB_CONFIG." >&2
+    exit 1
+fi
+
+# 6. Download all host scripts from GitHub into ~/bin
 echo "Downloading host scripts..."
 SCRIPTS=$(curl -s https://api.github.com/repos/ChumpChief/agent-server-scripts/contents/host_scripts | jq -r '.[].name // empty')
 if [[ -z "$SCRIPTS" ]]; then
@@ -105,7 +121,7 @@ else
   done
 fi
 
-# 6. Download sandbox resources from GitHub into ~/sandbox_resources
+# 7. Download sandbox resources from GitHub into ~/sandbox_resources
 echo "Downloading sandbox resources..."
 mkdir -p ~/sandbox_resources
 RESOURCES=$(curl -s https://api.github.com/repos/ChumpChief/agent-server-scripts/contents/sandbox_resources | jq -r '.[].name // empty')
@@ -118,7 +134,7 @@ else
   done
 fi
 
-# 7. Set git defaults
+# 8. Set git defaults
 echo "Setting git defaults..."
 git config --global init.defaultBranch main
 

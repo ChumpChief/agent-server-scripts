@@ -34,7 +34,7 @@ Run the one-liner from Quick Start, or clone the repo and run:
 ./host_scripts/setup_host
 ```
 
-Either way, this updates system packages, installs `curl`, `git`, `wget`, `jq`, `openssh-server`, Node.js (via nvm, latest LTS), and microsandbox globally. Downloads the latest scripts from the repo into `~/bin` (added to PATH). Re-run anytime to update.
+Either way, this updates system packages, installs `curl`, `git`, `wget`, `jq`, `openssh-server`, Node.js (via nvm, latest LTS), and microsandbox globally, and configures the msb secret store to use the file backend. Downloads the latest scripts from the repo into `~/bin` (added to PATH). Re-run anytime to update.
 
 ### 2. Provision a sandbox
 
@@ -109,12 +109,9 @@ The `provision` command also prompts interactively for:
 
 The token is stored once in the **msb host secret store** under the
 reference `github/pat`, via `msb secret set --value-stdin` - so it never
-appears in command arguments or shell history. The default backend is the OS
-credential store; on headless Linux hosts without a Secret Service daemon,
-provisioning automatically enables the file backend in
-`~/.microsandbox/config.json` (`secrets.store: "file"`), which keeps
-owner-private (0600) unencrypted files under the msb home's `secrets/`
-directory instead.
+appears in command arguments or shell history. The store always uses msb's
+file backend (owner-private files under the msb home), because the keyring
+backend doesn't work over headless SSH sessions.
 
 `provision` then passes a scoped secret config (`msb create --secret-conf`)
 that binds `GITHUB_TOKEN` to the store reference. The durable sandbox

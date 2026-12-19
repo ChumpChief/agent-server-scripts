@@ -107,32 +107,24 @@ build_create_args() {
     fi
 }
 
-# Store the token from $GITHUB_TOKEN in the msb host secret store under
-# $GITHUB_SECRET_REF. The default backend is the OS credential store
-# (keyring); headless Linux hosts typically have no Secret Service daemon,
-# in which case enable the owner-private file backend in msb's config.json
-# (0600 files under the msb home's secrets/ directory) and retry once.
-# The token travels via stdin, never argv or a world-readable file.
-store_github_token() {
-    local err
-    if err=$(printf '%s' "${GITHUB_TOKEN}" | msb secret set "${GITHUB_SECRET_REF}" --value-stdin 2>&1); then
-        return 0
-    fi
-
-    info "msb secret set failed; enabling the file secret store and retrying..."
-    local config="${MSB_CONFIG_PATH:-$HOME/.microsandbox/config.json}"
-    mkdir -p "$(dirname "$config")"
-    [[ -f "$config" ]] || echo '{}' > "$config"
-    local tmp
-    tmp=$(mktemp "${config}.XXXXXX") || { error "Could not create a temporary config file."; return 1; }
-    chmod 600 "$tmp"
-    if ! jq '.secrets = ((.secrets // {}) + {store: "file"})' "$config" > "$tmp"; then
-        rm -f "$tmp"
-        error "Failed to update ${config}."
+# Verify msb uses the file secret backend configured by setup_host. Verify
+# rather than reconfigure, so a misconfigured host fails loudly instead of
+# silently storing the token in the wrong backend.
+check_file_secret_store() {
+    local mode
+    mode=$(msb secret status --format json 2>/dev/null | jq -r '.mode // empty') || true
+    if [[ "$mode" != "file" ]]; then
+        error "msb secret store backend is '${mode:-unknown}', expected 'file'. Run setup_host."
         return 1
     fi
-    mv "$tmp" "$config"
+}
 
+# Store the token from $GITHUB_TOKEN in the msb host secret store under
+# $GITHUB_SECRET_REF, after verifying the file backend is active. The token
+# travels via stdin, never argv or a world-readable file.
+store_github_token() {
+    check_file_secret_store || return 1
+    local err
     if ! err=$(printf '%s' "${GITHUB_TOKEN}" | msb secret set "${GITHUB_SECRET_REF}" --value-stdin 2>&1); then
         error "msb secret set failed: ${err}"
         return 1
