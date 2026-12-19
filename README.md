@@ -87,7 +87,6 @@ Key settings in `sandbox` are overridable via environment variables:
 | `CPUS` | `2` | CPU count |
 | `MEMORY` | `2G` | Memory limit |
 | `OCI_UPPER_SIZE` | `8G` | OCI upper filesystem size |
-| `PACKAGES` | `gh neovim git curl jq tmux build-essential fd-find ripgrep` | APT packages to install |
 | `SANDBOX_SHELL` | `/bin/bash` | Default shell for interactive sessions (not `$SHELL`, which is the user's login shell) |
 | `WORKDIR` | `~/git` | Default working directory (SFTP) / SSH login cd target |
 | `SANDBOX_DIR` | `~/sandboxes` | Host directory where `sandbox extract` places sandbox workdirs |

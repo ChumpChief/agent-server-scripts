@@ -28,7 +28,7 @@ OCI_UPPER_SIZE="${OCI_UPPER_SIZE:-8G}"
 BASE_NET_RULES=("allow@host" "allow@public")
 
 # Packages to install during provisioning (space-separated)
-PACKAGES="${PACKAGES:-gh neovim git curl jq tmux build-essential fd-find ripgrep}"
+PACKAGES="gh neovim git curl jq tmux build-essential fd-find ripgrep"
 
 # Shell to use for interactive sessions.
 # Deliberately not $SHELL: that var is always set in interactive shells
@@ -67,6 +67,17 @@ die()     { error "$@"; exit 1; }
 sandbox_exists() {
     local name="${1:-${SANDBOX_NAME}}"
     msb list -q 2>/dev/null | grep -Fxq "${name}"
+}
+
+# Validate a sandbox name: an alphanumeric first character, then alphanumerics,
+# dot, dash, or underscore, up to 128 characters (msb's own limit). Rejecting
+# leading dots and slashes keeps extract's destination path unambiguous
+# (no '..', '.' etc.).
+validate_sandbox_name() {
+    local name="${1:-${SANDBOX_NAME}}"
+    if [[ ! "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
+        die "Invalid sandbox name '${name}': must start with a letter or digit, then use letters, digits, '.', '-', or '_', up to 128 characters."
+    fi
 }
 
 # Wait for the sandbox to be fully booted and responsive
@@ -163,7 +174,7 @@ write_secret_conf() {
 prompt_config() {
     info "=== Provisioning ==="
     read -rp "[sandbox] Enter sandbox name: " SANDBOX_NAME
-    [[ -z "${SANDBOX_NAME}" ]] && die "Sandbox name is required."
+    validate_sandbox_name
 
     info "=== AI Server ==="
     # Host/port can be preset via the LLAMA_HOST/LLAMA_PORT environment
@@ -316,9 +327,7 @@ cmd_extract() {
         die "Usage: ./sandbox extract <name>"
     fi
     local name="$1"
-    if [[ "$name" == */* ]]; then
-        die "Sandbox name must not contain '/': ${name}"
-    fi
+    validate_sandbox_name "$name"
     if ! sandbox_exists "$name"; then
         die "Sandbox '${name}' not found."
     fi
