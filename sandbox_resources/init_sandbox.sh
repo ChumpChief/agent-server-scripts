@@ -88,7 +88,16 @@ if command -v fdfind &>/dev/null; then
 fi
 
 # ──────────────────────────────────────────────────────────────
-# 2. nvm + Node.js LTS
+# 2. Git identity and defaults (values passed from the host via --git-name/--git-email flags)
+# ──────────────────────────────────────────────────────────────
+
+log "Configuring git user identity: ${GIT_NAME} <${GIT_EMAIL}>"
+git config --global user.name "$GIT_NAME"
+git config --global user.email "$GIT_EMAIL"
+git config --global init.defaultBranch main
+
+# ──────────────────────────────────────────────────────────────
+# 3. nvm + Node.js LTS
 # ──────────────────────────────────────────────────────────────
 
 log "Installing nvm..."
@@ -107,7 +116,7 @@ nvm install --lts
 nvm alias default 'lts/*'
 
 # ──────────────────────────────────────────────────────────────
-# 3. pi + pi-llama-cpp extension
+# 4. pi + pi-llama-cpp extension
 # ──────────────────────────────────────────────────────────────
 
 log "Installing pi..."
@@ -115,15 +124,6 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
 log "Installing pi-llama-cpp..."
 pi install npm:pi-llama-cpp
-
-# ──────────────────────────────────────────────────────────────
-# 4. Git identity and defaults (values passed from the host via --git-name/--git-email flags)
-# ──────────────────────────────────────────────────────────────
-
-log "Configuring git user identity: ${GIT_NAME} <${GIT_EMAIL}>"
-git config --global user.name "$GIT_NAME"
-git config --global user.email "$GIT_EMAIL"
-git config --global init.defaultBranch main
 
 # ──────────────────────────────────────────────────────────────
 # 5. Default working directory + login cd
