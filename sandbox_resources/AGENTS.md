@@ -1,4 +1,4 @@
-# AGENTS.md — Global Instructions for Pi
+# AGENTS.md - Global Instructions for Pi
 
 This is a development sandbox running [pi](https://pi.dev).
 
@@ -27,3 +27,9 @@ This is a development sandbox running [pi](https://pi.dev).
 ## Environment
 
 - LLM is provided by an external llama.cpp server.
+
+## Writing style
+
+- In code, comments, and docs, avoid characters that may not render
+  correctly in plain-text viewers and diffs, like em-dashes (`—`) and
+  box-drawing characters (`─`, `│`).

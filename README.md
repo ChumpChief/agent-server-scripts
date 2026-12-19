@@ -5,9 +5,9 @@ Scripts for setting up a host machine and provisioning isolated [microsandbox](h
 ## Architecture
 
 ```
-Host Machine ──(microsandbox)──► Sandboxed Dev Agent
-                                    │
-                                    └──► llama.cpp (external GPU server)
+Host Machine --(microsandbox)--> Sandboxed Dev Agent
+                                    |
+                                    +--> llama.cpp (external GPU server)
 ```
 
 - The host runs **microsandbox** (msb), which manages lightweight OCI containers
@@ -44,9 +44,9 @@ sandbox provision
 
 Runs an interactive prompt that collects:
 
-1. **Sandbox name** — unique identifier for the container
-2. **AI server** — host and port of your llama.cpp server
-3. **GitHub token** (optional) — classic PAT with `repo` and `workflow` scopes
+1. **Sandbox name** - unique identifier for the container
+2. **AI server** - host and port of your llama.cpp server
+3. **GitHub token** (optional) - classic PAT with `repo` and `workflow` scopes
 
 Provisioning installs the following inside the sandbox:
 - APT packages (gh, neovim, git, curl, jq, tmux, build-essential, fd-find, ripgrep)
@@ -93,14 +93,14 @@ Key settings in `sandbox` are overridable via environment variables:
 | `SANDBOX_DIR` | `~/sandboxes` | Host directory where `sandbox extract` places sandbox workdirs |
 | `GIT_USER_NAME` | `ChumpChief-bot` | Git user name |
 | `GIT_USER_EMAIL` | `chump.chief.bot@gmail.com` | Git user email |
-| `LLAMA_HOST` | — | Hostname of the llama.cpp server; skips the host prompt if set |
-| `LLAMA_PORT` | — | Port of the llama.cpp server; skips the port prompt if set |
+| `LLAMA_HOST` | - | Hostname of the llama.cpp server; skips the host prompt if set |
+| `LLAMA_PORT` | - | Port of the llama.cpp server; skips the port prompt if set |
 
 The `provision` command also prompts interactively for:
 
 | Prompt | Env override | Description |
 |---|---|---|
-| Sandbox name | — | Unique container name |
+| Sandbox name | - | Unique container name |
 | llama.cpp host | `LLAMA_HOST` | Hostname of the llama.cpp server (prompted only if unset) |
 | llama.cpp port | `LLAMA_PORT` | Port of the llama.cpp server (prompted only if unset) |
 | GitHub token | `GITHUB_TOKEN` | Classic PAT for repo/workflow access |
@@ -113,7 +113,7 @@ the guest environment receives a placeholder, and msb substitutes the real
 value host-side at the network boundary, only on egress to the allowed GitHub
 hosts. Requests anywhere else see only the meaningless placeholder. The
 `headers=[Authorization]` scope further restricts substitution to the
-`Authorization` header — the only header `git`, `gh`, and the GitHub APIs use
+`Authorization` header - the only header `git`, `gh`, and the GitHub APIs use
 to carry the token. A placeholder in any other header is never substituted:
 on an allowed host it is forwarded unchanged (so a reflecting upstream can
 only echo the meaningless placeholder back, closing a reflected-header

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# sandbox — Provision a persistent Debian development sandbox
+# sandbox - Provision a persistent Debian development sandbox
 #           using Microsandbox (msb CLI).
 #
 # Usage:
@@ -14,9 +14,9 @@
 #
 set -euo pipefail
 
-# ──────────────────────────────────────────────────────────────
-# Configuration — tweak these to suit your setup
-# ──────────────────────────────────────────────────────────────
+# --------------------------------------------------------------
+# Configuration - tweak these to suit your setup
+# --------------------------------------------------------------
 
 
 IMAGE="${IMAGE:-debian}"
@@ -48,9 +48,9 @@ WORKDIR="${WORKDIR:-~/git}"
 # Host directory where `sandbox extract` places sandbox workdirs
 SANDBOX_DIR="${SANDBOX_DIR:-~/sandboxes}"
 
-# ──────────────────────────────────────────────────────────────
+# --------------------------------------------------------------
 # Helpers
-# ──────────────────────────────────────────────────────────────
+# --------------------------------------------------------------
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -111,7 +111,7 @@ build_create_args() {
         # place the placeholder in a header the upstream reflects back and
         # read the real token out of the response.
         # `passthrough=${LLAMA_HOST}` allows requests to the AI server that
-        # carry the placeholder to go through unchanged — no substitution, and
+        # carry the placeholder to go through unchanged - no substitution, and
         # no violation-policy block either.
         local secret_spec="GITHUB_TOKEN:headers=[Authorization]"
         if [[ -n "${LLAMA_HOST:-}" ]]; then
@@ -167,9 +167,9 @@ prompt_config() {
     fi
 }
 
-# ──────────────────────────────────────────────────────────────
+# --------------------------------------------------------------
 # Commands
-# ──────────────────────────────────────────────────────────────
+# --------------------------------------------------------------
 
 cmd_provision() {
     # Collect configuration interactively
@@ -184,7 +184,7 @@ cmd_provision() {
 
         # Persist in the host's ~/.bashrc so future msb processes (e.g.
         # `msb start` after a reboot) can resolve the secret from the
-        # environment. This is the host, not the sandbox — see README.
+        # environment. This is the host, not the sandbox - see README.
         # Deliberately done immediately after validation, before any
         # provisioning steps: if provisioning later fails, the token is
         # already preserved and doesn't have to be re-entered on the next
@@ -323,9 +323,9 @@ cmd_extract() {
     fi
 }
 
-# ──────────────────────────────────────────────────────────────
+# --------------------------------------------------------------
 # Main dispatch
-# ──────────────────────────────────────────────────────────────
+# --------------------------------------------------------------
 
 main() {
     local cmd="${1:-help}"
