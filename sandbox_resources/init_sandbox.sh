@@ -9,8 +9,7 @@
 #
 # Usage (inside the sandbox):
 #   init_sandbox.sh [--git-name NAME] [--git-email EMAIL]
-#                   [--workdir DIR] [--packages "pkg1 pkg2 ..."]
-#                   [--llama-url URL]
+#                   [--workdir DIR] [--llama-url URL]
 #
 # All options are optional; sensible defaults are used when omitted.
 # Configuration values are passed explicitly by the host-side `sandbox`
@@ -29,7 +28,6 @@ die() { echo "[init] ERROR: $*" >&2; exit 1; }
 GIT_NAME="ChumpChief-bot"
 GIT_EMAIL="chump.chief.bot@gmail.com"
 WORKDIR="$HOME/git"
-PACKAGES="gh neovim git curl jq tmux build-essential fd-find ripgrep"
 LLAMA_URL=""
 
 usage() {
@@ -48,9 +46,6 @@ while [[ $# -gt 0 ]]; do
         --git-name)  GIT_NAME="${2:?}"; shift 2 ;;
         --git-email) GIT_EMAIL="${2:?}"; shift 2 ;;
         --workdir)   WORKDIR="${2:?}"; shift 2 ;;
-        # --packages may legitimately be empty ("install nothing"); other
-        # options require a non-empty value
-        --packages)  PACKAGES="${2-}"; shift 2 ;;
         --llama-url) LLAMA_URL="${2:?}"; shift 2 ;;
         -h|--help)   usage; exit 0 ;;
         *)           die "Unknown option: $1 (see --help)" ;;
@@ -70,11 +65,9 @@ apt-get update
 log "Running apt-get upgrade..."
 DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
 
-if [[ -n "$PACKAGES" ]]; then
-    log "Installing packages: ${PACKAGES}"
-    # shellcheck disable=SC2086  # PACKAGES is intentionally word-split
-    DEBIAN_FRONTEND=noninteractive apt-get install -y $PACKAGES
-fi
+log "Installing packages"
+DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    gh neovim git curl jq tmux build-essential fd-find ripgrep
 
 # Clean up orphans left behind by the upgrade and install transactions
 # (safe: only removes auto-installed deps nothing requires anymore)

@@ -27,9 +27,6 @@ OCI_UPPER_SIZE="${OCI_UPPER_SIZE:-8G}"
 # Base network rules (llama.cpp rule added dynamically)
 BASE_NET_RULES=("allow@host" "allow@public")
 
-# Packages to install during provisioning (space-separated)
-PACKAGES="gh neovim git curl jq tmux build-essential fd-find ripgrep"
-
 # Shell to use for interactive sessions.
 # Deliberately not $SHELL: that var is always set in interactive shells
 # (e.g. /bin/zsh), so a ${SHELL:-default} fallback would never fire and the
@@ -296,7 +293,6 @@ cmd_provision() {
     init_args+=(--git-name "${GIT_USER_NAME:-ChumpChief-bot}")
     init_args+=(--git-email "${GIT_USER_EMAIL:-chump.chief.bot@gmail.com}")
     init_args+=(--workdir "${WORKDIR}")
-    init_args+=(--packages "${PACKAGES}")
     if [[ -n "${LLAMA_HOST:-}" ]]; then
         if [[ -z "${LLAMA_PORT:-}" ]]; then
             die "LLAMA_PORT must be set when LLAMA_HOST is set."
