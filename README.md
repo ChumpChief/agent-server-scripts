@@ -118,9 +118,10 @@ to carry the token. A placeholder in any other header is never substituted:
 on an allowed host it is forwarded unchanged (so a reflecting upstream can
 only echo the meaningless placeholder back, closing a reflected-header
 exfiltration path); anywhere else it triggers the secret's violation policy
-(block-and-log by default). This syntax requires a recent enough `msb`
-(runtimes older than microsandbox PR #1639 refuse a non-empty header
-allowlist).
+(block-and-log by default). The llama.cpp server host is additionally listed
+as a passthrough destination, so a request carrying the placeholder to the AI
+server is forwarded unchanged rather than blocked (the placeholder is never
+substituted there).
 
 The token *is* persisted in the **host's** `~/.bashrc` (shell-escaped). This is
 required, not a leak: msb resolves `GITHUB_TOKEN@...` from the host environment

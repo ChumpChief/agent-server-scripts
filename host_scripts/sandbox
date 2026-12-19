@@ -110,7 +110,14 @@ build_create_args() {
         # Without it, msb would substitute in every header, letting a guest
         # place the placeholder in a header the upstream reflects back and
         # read the real token out of the response.
-        out_args+=(--secret "GITHUB_TOKEN:headers=[Authorization]@github.com,api.github.com,*.githubusercontent.com")
+        # `passthrough=${LLAMA_HOST}` allows requests to the AI server that
+        # carry the placeholder to go through unchanged — no substitution, and
+        # no violation-policy block either.
+        local secret_spec="GITHUB_TOKEN:headers=[Authorization]"
+        if [[ -n "${LLAMA_HOST:-}" ]]; then
+            secret_spec+=",passthrough=${LLAMA_HOST}"
+        fi
+        out_args+=(--secret "${secret_spec}@github.com,api.github.com,*.githubusercontent.com")
     fi
 }
 
