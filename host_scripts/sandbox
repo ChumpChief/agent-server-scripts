@@ -189,9 +189,15 @@ prompt_config() {
     fi
 
     if [[ -n "${GITHUB_TOKEN}" ]]; then
-        # Validate the token is still active
+        # Validate the token is still active. The auth header goes to curl via
+        # a config on stdin, never via -H: argv is world-readable through
+        # /proc/<pid>/cmdline, so a -H flag would expose the token to every
+        # local user for the duration of each request.
         while true; do
-            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: token ${GITHUB_TOKEN}" https://api.github.com/user 2>/dev/null)
+            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --config - https://api.github.com/user 2>/dev/null <<EOF
+header = "Authorization: token ${GITHUB_TOKEN}"
+EOF
+)
             if [[ "${HTTP_CODE}" == "200" ]]; then
                 info "GITHUB_TOKEN valid -> github.com, api.github.com, *.githubusercontent.com"
                 break
