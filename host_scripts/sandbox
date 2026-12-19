@@ -189,13 +189,21 @@ cmd_provision() {
         # provisioning steps: if provisioning later fails, the token is
         # already preserved and doesn't have to be re-entered on the next
         # run.
-        info "Persisting GITHUB_TOKEN in ~/.bashrc..."
-        if grep -q "export GITHUB_TOKEN=" ~/.bashrc 2>/dev/null; then
-            sed -i "/export GITHUB_TOKEN=/d" ~/.bashrc
-        fi
         # %q escapes the token for the shell, so values containing quotes,
         # $, backslashes, etc. survive sourcing ~/.bashrc intact.
-        printf 'export GITHUB_TOKEN=%q\n' "${GITHUB_TOKEN}" >> ~/.bashrc
+        local token_line
+        token_line="export GITHUB_TOKEN=$(printf '%q' "${GITHUB_TOKEN}")"
+        if grep -qxF "${token_line}" ~/.bashrc 2>/dev/null; then
+            # Already persisted verbatim (e.g. re-provisioning after a failed
+            # run, with the token sourced back from ~/.bashrc): nothing to do.
+            info "GITHUB_TOKEN already persisted in ~/.bashrc; skipping."
+        else
+            info "Persisting GITHUB_TOKEN in ~/.bashrc..."
+            if grep -q "export GITHUB_TOKEN=" ~/.bashrc 2>/dev/null; then
+                sed -i "/export GITHUB_TOKEN=/d" ~/.bashrc
+            fi
+            printf '%s\n' "${token_line}" >> ~/.bashrc
+        fi
     fi
 
     info "Provisioning sandbox '${SANDBOX_NAME}'..."
