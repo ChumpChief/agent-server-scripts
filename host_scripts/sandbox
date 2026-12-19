@@ -105,7 +105,12 @@ build_create_args() {
 
     # GitHub token secret (if provided)
     if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        out_args+=(--secret "GITHUB_TOKEN@github.com,api.github.com,*.githubusercontent.com")
+        # `headers=[Authorization]` scopes substitution to the Authorization
+        # header only (the sole header git/gh/GitHub APIs use for the token).
+        # Without it, msb would substitute in every header, letting a guest
+        # place the placeholder in a header the upstream reflects back and
+        # read the real token out of the response.
+        out_args+=(--secret "GITHUB_TOKEN:headers=[Authorization]@github.com,api.github.com,*.githubusercontent.com")
     fi
 }
 

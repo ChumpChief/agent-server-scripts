@@ -108,10 +108,19 @@ The `provision` command also prompts interactively for:
 ### How the GitHub token is handled
 
 The real token never enters the sandbox. It is bound to the sandbox as an
-msb secret (`--secret GITHUB_TOKEN@github.com,...`): the guest environment
-receives a placeholder, and msb substitutes the real value host-side at the
-network boundary, only on egress to the allowed GitHub hosts. Requests anywhere
-else see only the meaningless placeholder.
+msb secret (`--secret GITHUB_TOKEN:headers=[Authorization]@github.com,...`):
+the guest environment receives a placeholder, and msb substitutes the real
+value host-side at the network boundary, only on egress to the allowed GitHub
+hosts. Requests anywhere else see only the meaningless placeholder. The
+`headers=[Authorization]` scope further restricts substitution to the
+`Authorization` header — the only header `git`, `gh`, and the GitHub APIs use
+to carry the token. A placeholder in any other header is never substituted:
+on an allowed host it is forwarded unchanged (so a reflecting upstream can
+only echo the meaningless placeholder back, closing a reflected-header
+exfiltration path); anywhere else it triggers the secret's violation policy
+(block-and-log by default). This syntax requires a recent enough `msb`
+(runtimes older than microsandbox PR #1639 refuse a non-empty header
+allowlist).
 
 The token *is* persisted in the **host's** `~/.bashrc` (shell-escaped). This is
 required, not a leak: msb resolves `GITHUB_TOKEN@...` from the host environment
