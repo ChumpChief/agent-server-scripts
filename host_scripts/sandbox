@@ -270,12 +270,10 @@ prompt_config() {
     done
 
     info "=== GitHub Token (optional) ==="
-    if [[ -z "${GITHUB_TOKEN:-}" ]]; then
-        info "Enter GitHub classic PAT for the bot account (scopes: repo, workflow)"
-        info "(leave blank to skip, Ctrl+C to abort)"
-        read -rsp "[sandbox] Token: " GITHUB_TOKEN
-        echo
-    fi
+    info "Enter GitHub classic PAT for the bot account (scopes: repo, workflow)"
+    info "(leave blank to skip, Ctrl+C to abort)"
+    read -rsp "[sandbox] Token: " GITHUB_TOKEN
+    echo
 
     if [[ -n "${GITHUB_TOKEN}" ]]; then
         while true; do

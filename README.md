@@ -54,8 +54,7 @@ Runs an interactive prompt that collects:
 Values other than the sandbox name and token are stored in
 `~/.config/agent-server-scripts/sandbox-config.json` and reused as the
 prompt defaults on subsequent runs: each prompt shows the stored value and
-Enter keeps it. The GitHub token can also be supplied via the
-`GITHUB_TOKEN` environment variable to skip its prompt.
+Enter keeps it.
 
 Provisioning installs the following inside the sandbox:
 - APT packages (gh, neovim, git, curl, jq, tmux, build-essential, fd-find, ripgrep)
@@ -102,14 +101,14 @@ Key settings in `sandbox` are overridable via environment variables:
 
 The `provision` command also prompts interactively for:
 
-| Prompt | Env override | Description |
-|---|---|---|
-| Sandbox name | - | Unique container name |
-| Git user name | - | Default shown: stored config, then `ChumpChief-bot` |
-| Git user email | - | Default shown: stored config, then `chump.chief.bot@gmail.com` |
-| llama.cpp host | - | Hostname of the llama.cpp server; required (re-prompted if empty); Enter keeps the stored value |
-| llama.cpp port | - | Port of the llama.cpp server; required (re-prompted if empty); Enter keeps the stored value |
-| GitHub token | `GITHUB_TOKEN` | Classic PAT for repo/workflow access |
+| Prompt | Description |
+|---|---|
+| Sandbox name | Unique container name |
+| Git user name | Default shown: stored config, then `ChumpChief-bot` |
+| Git user email | Default shown: stored config, then `chump.chief.bot@gmail.com` |
+| llama.cpp host | Hostname of the llama.cpp server; required (re-prompted if empty); Enter keeps the stored value |
+| llama.cpp port | Port of the llama.cpp server; required (re-prompted if empty); Enter keeps the stored value |
+| GitHub token | Classic PAT for repo/workflow access |
 
 ### How the GitHub token is handled
 
