@@ -97,16 +97,6 @@ sandbox_exists() {
     msb list -q 2>/dev/null | grep -Fxq "${name}"
 }
 
-# LLAMA_HOST and LLAMA_PORT are an all-or-nothing pair.
-validate_llama_config() {
-    if [[ -n "${LLAMA_HOST:-}" && -z "${LLAMA_PORT:-}" ]]; then
-        die "LLAMA_PORT must be set when LLAMA_HOST is set."
-    fi
-    if [[ -z "${LLAMA_HOST:-}" && -n "${LLAMA_PORT:-}" ]]; then
-        die "LLAMA_HOST must be set when LLAMA_PORT is set."
-    fi
-}
-
 # Read a value from the persistent config; empty if unset.
 config_get() {
     local key="$1"
@@ -178,9 +168,7 @@ build_create_args() {
     done
 
     # Llama.cpp server rule (format: allow@host:tcp:port)
-    if [[ -n "${LLAMA_HOST:-}" ]]; then
-        out_args+=(--net-rule "allow@${LLAMA_HOST}:tcp:${LLAMA_PORT}")
-    fi
+    out_args+=(--net-rule "allow@${LLAMA_HOST}:tcp:${LLAMA_PORT}")
 }
 
 # Verify msb uses the file secret backend configured by setup_host. Verify
@@ -240,9 +228,7 @@ write_secret_conf() {
         # passthrough lets requests to the AI server that carry the
         # placeholder go through unchanged - no substitution, and no
         # violation-policy block either.
-        if [[ -n "${LLAMA_HOST:-}" ]]; then
-            printf '  passthrough: ["%s"]\n' "${LLAMA_HOST}"
-        fi
+        printf '  passthrough: ["%s"]\n' "${LLAMA_HOST}"
     } > "$path"
     printf '%s\n' "$path"
 }
@@ -265,12 +251,18 @@ prompt_config() {
     GIT_USER_EMAIL="$(prompt_config_value git_user_email "Git user email" "${GIT_USER_EMAIL}")"
 
     info "=== AI Server ==="
-    # An empty host means no AI server; Enter at the prompt keeps it.
+    # Both are required: always prompt (the stored value is the default and
+    # Enter keeps it), re-prompting only if the result is empty.
     LLAMA_HOST="$(config_get llama_host)"
+    while true; do
+        LLAMA_HOST="$(prompt_config_value llama_host "llama.cpp server host (e.g. example-server-name)" "${LLAMA_HOST}")"
+        [[ -n "${LLAMA_HOST}" ]] && break
+    done
     LLAMA_PORT="$(config_get llama_port)"
-    LLAMA_HOST="$(prompt_config_value llama_host "llama.cpp server host (e.g. example-server-name)" "${LLAMA_HOST}")"
-    LLAMA_PORT="$(prompt_config_value llama_port "llama.cpp server port (e.g. 8080)" "${LLAMA_PORT}")"
-    validate_llama_config
+    while true; do
+        LLAMA_PORT="$(prompt_config_value llama_port "llama.cpp server port (e.g. 8080)" "${LLAMA_PORT}")"
+        [[ -n "${LLAMA_PORT}" ]] && break
+    done
 
     info "=== GitHub Token (optional) ==="
     if [[ -z "${GITHUB_TOKEN:-}" ]]; then
@@ -371,9 +363,7 @@ cmd_provision() {
     init_args+=(--git-name "${GIT_USER_NAME}")
     init_args+=(--git-email "${GIT_USER_EMAIL}")
     init_args+=(--workdir "${WORKDIR}")
-    if [[ -n "${LLAMA_HOST:-}" ]]; then
-        init_args+=(--llama-url "http://${LLAMA_HOST}:${LLAMA_PORT}")
-    fi
+    init_args+=(--llama-url "http://${LLAMA_HOST}:${LLAMA_PORT}")
 
     info "Running sandbox initialization..."
     msb exec "${SANDBOX_NAME}" -- bash /tmp/init_sandbox.sh "${init_args[@]}"

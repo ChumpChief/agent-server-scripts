@@ -107,8 +107,8 @@ The `provision` command also prompts interactively for:
 | Sandbox name | - | Unique container name |
 | Git user name | - | Default shown: stored config, then `ChumpChief-bot` |
 | Git user email | - | Default shown: stored config, then `chump.chief.bot@gmail.com` |
-| llama.cpp host | - | Hostname of the llama.cpp server; Enter keeps the shown value (empty = no AI server) |
-| llama.cpp port | - | Port of the llama.cpp server; Enter keeps the shown value |
+| llama.cpp host | - | Hostname of the llama.cpp server; required (re-prompted if empty); Enter keeps the stored value |
+| llama.cpp port | - | Port of the llama.cpp server; required (re-prompted if empty); Enter keeps the stored value |
 | GitHub token | `GITHUB_TOKEN` | Classic PAT for repo/workflow access |
 
 ### How the GitHub token is handled
