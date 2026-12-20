@@ -47,15 +47,22 @@ sandbox provision
 Runs an interactive prompt that collects:
 
 1. **Sandbox name** - unique identifier for the container
-2. **AI server** - host and port of your llama.cpp server
-3. **GitHub token** (optional) - classic PAT with `repo` and `workflow` scopes
+2. **Git identity** - user name and email
+3. **AI server** - host and port of your llama.cpp server
+4. **GitHub token** (optional) - classic PAT with `repo` and `workflow` scopes
+
+Values other than the sandbox name and token are stored in
+`~/.config/agent-server-scripts/sandbox-config.json` and reused as the
+prompt defaults on subsequent runs: each prompt shows the stored value and
+Enter keeps it. The GitHub token can also be supplied via the
+`GITHUB_TOKEN` environment variable to skip its prompt.
 
 Provisioning installs the following inside the sandbox:
 - APT packages (gh, neovim, git, curl, jq, tmux, build-essential, fd-find, ripgrep)
 - nvm + Node.js (latest LTS)
 - [pi](https://github.com/earendil-works/pi-coding-agent) (global npm install)
 - `pi-llama-cpp` extension
-- Git user identity (configurable via env vars) and default branch (`main`)
+- Git user identity (from the prompt, persisted between runs) and default branch (`main`)
 - llama.cpp server URL in pi settings
 - Default working directory set to `~/git` on SSH login
 
@@ -92,18 +99,16 @@ Key settings in `sandbox` are overridable via environment variables:
 | `SANDBOX_SHELL` | `/bin/bash` | Default shell for interactive sessions (not `$SHELL`, which is the user's login shell) |
 | `WORKDIR` | `~/git` | Default working directory (SFTP) / SSH login cd target |
 | `SANDBOX_DIR` | `~/sandboxes` | Host directory where `sandbox extract` places sandbox workdirs |
-| `GIT_USER_NAME` | `ChumpChief-bot` | Git user name |
-| `GIT_USER_EMAIL` | `chump.chief.bot@gmail.com` | Git user email |
-| `LLAMA_HOST` | - | Hostname of the llama.cpp server; skips the host prompt if set |
-| `LLAMA_PORT` | - | Port of the llama.cpp server; skips the port prompt if set |
 
 The `provision` command also prompts interactively for:
 
 | Prompt | Env override | Description |
 |---|---|---|
 | Sandbox name | - | Unique container name |
-| llama.cpp host | `LLAMA_HOST` | Hostname of the llama.cpp server (prompted only if unset) |
-| llama.cpp port | `LLAMA_PORT` | Port of the llama.cpp server (prompted only if unset) |
+| Git user name | - | Default shown: stored config, then `ChumpChief-bot` |
+| Git user email | - | Default shown: stored config, then `chump.chief.bot@gmail.com` |
+| llama.cpp host | - | Hostname of the llama.cpp server; Enter keeps the shown value (empty = no AI server) |
+| llama.cpp port | - | Port of the llama.cpp server; Enter keeps the shown value |
 | GitHub token | `GITHUB_TOKEN` | Classic PAT for repo/workflow access |
 
 ### How the GitHub token is handled

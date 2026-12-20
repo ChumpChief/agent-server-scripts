@@ -24,6 +24,17 @@ BASE_NET_RULES=("allow@host" "allow@public")
 # user's login shell would silently leak into the sandbox config.
 SANDBOX_SHELL="${SANDBOX_SHELL:-/bin/bash}"
 
+# --------------------------------------------------------------
+# Persistent provisioning config
+# --------------------------------------------------------------
+# Values entered during `sandbox provision` are stored in SANDBOX_CONFIG
+# and reused as defaults on subsequent runs. Precedence for each value:
+# stored config > hardcoded default below.
+CONFIG_DIR="${HOME}/.config/agent-server-scripts"
+SANDBOX_CONFIG="${CONFIG_DIR}/sandbox-config.json"
+DEFAULT_GIT_USER_NAME="ChumpChief-bot"
+DEFAULT_GIT_USER_EMAIL="chump.chief.bot@gmail.com"
+
 # Resolve the resources directory relative to this script, so it works both
 # from a repo clone and from the ~/bin copy laid down by setup_host
 # (~/bin/../sandbox_resources == ~/sandbox_resources).
@@ -94,6 +105,36 @@ validate_llama_config() {
     if [[ -z "${LLAMA_HOST:-}" && -n "${LLAMA_PORT:-}" ]]; then
         die "LLAMA_HOST must be set when LLAMA_PORT is set."
     fi
+}
+
+# Read a value from the persistent config; empty if unset.
+config_get() {
+    local key="$1"
+    [[ -f "${SANDBOX_CONFIG}" ]] || return 0
+    jq -r --arg k "${key}" '.[$k] // empty' "${SANDBOX_CONFIG}" 2>/dev/null || true
+}
+
+# Write a value to the persistent config, creating it if needed.
+config_set() {
+    local key="$1" value="$2"
+    mkdir -p "${CONFIG_DIR}"
+    [[ -f "${SANDBOX_CONFIG}" ]] || echo '{}' > "${SANDBOX_CONFIG}"
+    if ! jq --arg k "${key}" --arg v "${value}" '.[$k] = $v' "${SANDBOX_CONFIG}" \
+        > "${SANDBOX_CONFIG}.tmp"; then
+        die "Could not update ${SANDBOX_CONFIG}."
+    fi
+    mv "${SANDBOX_CONFIG}.tmp" "${SANDBOX_CONFIG}"
+}
+
+# Prompt for a value, showing the current value as the default; Enter keeps
+# it. The result is stored in the persistent config and echoed back (the
+# prompt itself goes to stderr, so it does not pollute the capture).
+prompt_config_value() {
+    local key="$1" label="$2" current="$3" input value
+    read -rp "[sandbox] Enter ${label} [${current}]: " input
+    value="${input:-${current}}"
+    config_set "${key}" "${value}"
+    printf '%s' "${value}"
 }
 
 # Validate a sandbox name: an alphanumeric first character, then alphanumerics,
@@ -212,15 +253,23 @@ prompt_config() {
     read -rp "[sandbox] Enter sandbox name: " SANDBOX_NAME
     validate_sandbox_name
 
+    # Each value resolves as: stored config > hardcoded default. The prompt
+    # shows the resolved value; Enter keeps it, and the result is stored for
+    # the next run.
+    info "=== Git Identity ==="
+    GIT_USER_NAME="$(config_get git_user_name)"
+    GIT_USER_NAME="${GIT_USER_NAME:-${DEFAULT_GIT_USER_NAME}}"
+    GIT_USER_EMAIL="$(config_get git_user_email)"
+    GIT_USER_EMAIL="${GIT_USER_EMAIL:-${DEFAULT_GIT_USER_EMAIL}}"
+    GIT_USER_NAME="$(prompt_config_value git_user_name "Git user name" "${GIT_USER_NAME}")"
+    GIT_USER_EMAIL="$(prompt_config_value git_user_email "Git user email" "${GIT_USER_EMAIL}")"
+
     info "=== AI Server ==="
-    # Host/port can be preset via the LLAMA_HOST/LLAMA_PORT environment
-    # variables (like every other config knob); only prompt for what's unset.
-    if [[ -z "${LLAMA_HOST:-}" ]]; then
-        read -rp "[sandbox] Enter llama.cpp server host (e.g. example-server-name): " LLAMA_HOST
-    fi
-    if [[ -z "${LLAMA_PORT:-}" ]]; then
-        read -rp "[sandbox] Enter llama.cpp server port (e.g. 8080): " LLAMA_PORT
-    fi
+    # An empty host means no AI server; Enter at the prompt keeps it.
+    LLAMA_HOST="$(config_get llama_host)"
+    LLAMA_PORT="$(config_get llama_port)"
+    LLAMA_HOST="$(prompt_config_value llama_host "llama.cpp server host (e.g. example-server-name)" "${LLAMA_HOST}")"
+    LLAMA_PORT="$(prompt_config_value llama_port "llama.cpp server port (e.g. 8080)" "${LLAMA_PORT}")"
     validate_llama_config
 
     info "=== GitHub Token (optional) ==="
@@ -319,8 +368,8 @@ cmd_provision() {
     # Run all in-sandbox initialization in one ordered pass.
     # Config is passed explicitly so host env overrides actually take effect.
     local init_args=()
-    init_args+=(--git-name "${GIT_USER_NAME:-ChumpChief-bot}")
-    init_args+=(--git-email "${GIT_USER_EMAIL:-chump.chief.bot@gmail.com}")
+    init_args+=(--git-name "${GIT_USER_NAME}")
+    init_args+=(--git-email "${GIT_USER_EMAIL}")
     init_args+=(--workdir "${WORKDIR}")
     if [[ -n "${LLAMA_HOST:-}" ]]; then
         init_args+=(--llama-url "http://${LLAMA_HOST}:${LLAMA_PORT}")
