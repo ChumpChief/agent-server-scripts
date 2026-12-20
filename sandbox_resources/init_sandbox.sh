@@ -98,7 +98,7 @@ fi
 curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/${NVM_VERSION}/install.sh" | bash
 
 export NVM_DIR="$HOME/.nvm"
-# shellcheck source=/dev/null
+# shellcheck source=/dev/null  # nvm.sh is installed at runtime, so it can't be checked statically
 \. "$NVM_DIR/nvm.sh"
 
 log "Installing Node.js LTS..."

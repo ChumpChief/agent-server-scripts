@@ -54,9 +54,11 @@ git config --global init.defaultBranch main
 # 3. Create ~/bin for user scripts and ensure it's on PATH
 mkdir -p ~/bin
 if ! grep -q 'export PATH="$HOME/bin:$PATH"' ~/.bashrc 2>/dev/null; then
-  echo '' >> ~/.bashrc
-  echo '# User scripts directory' >> ~/.bashrc
-  echo 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc
+  {
+    echo ''
+    echo '# User scripts directory'
+    echo 'export PATH="$HOME/bin:$PATH"'
+  } >> ~/.bashrc
 fi
 
 # 4. Install / update nvm
@@ -71,6 +73,7 @@ echo "Latest nvm version: $NVM_VERSION"
 curl -o- "https://raw.githubusercontent.com/nvm-sh/nvm/${NVM_VERSION}/install.sh" | bash
 
 # Load nvm into the current shell
+# shellcheck source=/dev/null  # nvm.sh is installed at runtime, so it can't be checked statically
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
 if command -v nvm &>/dev/null; then
