@@ -49,8 +49,8 @@ Runs an interactive prompt that collects:
 1. **Sandbox name** - unique identifier for the container
 2. **Git identity** - user name and email
 3. **AI server** - host and port of your llama.cpp server
-4. **GitHub token** - classic PAT with `repo` and `workflow` scopes; Enter
-   keeps the already-stored token, if any
+4. **GitHub token** (optional) - classic PAT with `repo` and `workflow`
+   scopes; Enter keeps the already-stored token, if any
 
 Values other than the sandbox name and token are stored in
 `~/.config/agent-server-scripts/sandbox-defaults.json` and reused as the
@@ -62,7 +62,7 @@ Provisioning installs the following inside the sandbox:
 - nvm + Node.js (latest LTS)
 - [pi](https://github.com/earendil-works/pi-coding-agent) (global npm install)
 - `pi-llama-cpp` extension
-- Git user identity (from the prompt, persisted between runs) and default branch (`main`)
+- Git user identity and default branch (`main`)
 - llama.cpp server URL in pi settings
 - Default working directory set to `~/git` on SSH login
 
@@ -105,11 +105,11 @@ The `provision` command also prompts interactively for:
 | Prompt | Description |
 |---|---|
 | Sandbox name | Unique container name |
-| Git user name | Default shown: stored config, then `ChumpChief-bot` |
-| Git user email | Default shown: stored config, then `chump.chief.bot@gmail.com` |
-| llama.cpp host | Hostname of the llama.cpp server; required (re-prompted if empty); Enter keeps the stored value |
-| llama.cpp port | Port of the llama.cpp server; required (re-prompted if empty); Enter keeps the stored value |
-| GitHub token | Classic PAT for repo/workflow access; Enter keeps the stored token, if any |
+| Git user name | Author name recorded on commits |
+| Git user email | Author email recorded on commits |
+| llama.cpp host | Hostname of the llama.cpp server |
+| llama.cpp port | Port of the llama.cpp server |
+| GitHub token | Classic PAT for repo/workflow access (optional) |
 
 ### How the GitHub token is handled
 
