@@ -86,6 +86,16 @@ sandbox_exists() {
     msb list -q 2>/dev/null | grep -Fxq "${name}"
 }
 
+# LLAMA_HOST and LLAMA_PORT are an all-or-nothing pair.
+validate_llama_config() {
+    if [[ -n "${LLAMA_HOST:-}" && -z "${LLAMA_PORT:-}" ]]; then
+        die "LLAMA_PORT must be set when LLAMA_HOST is set."
+    fi
+    if [[ -z "${LLAMA_HOST:-}" && -n "${LLAMA_PORT:-}" ]]; then
+        die "LLAMA_HOST must be set when LLAMA_PORT is set."
+    fi
+}
+
 # Validate a sandbox name: an alphanumeric first character, then alphanumerics,
 # dot, dash, or underscore, up to 128 characters (msb's own limit). Rejecting
 # leading dots and slashes keeps extract's destination path unambiguous
@@ -128,9 +138,6 @@ build_create_args() {
 
     # Llama.cpp server rule (format: allow@host:tcp:port)
     if [[ -n "${LLAMA_HOST:-}" ]]; then
-        if [[ -z "${LLAMA_PORT:-}" ]]; then
-            die "LLAMA_PORT must be set when LLAMA_HOST is set."
-        fi
         out_args+=(--net-rule "allow@${LLAMA_HOST}:tcp:${LLAMA_PORT}")
     fi
 }
@@ -214,11 +221,7 @@ prompt_config() {
     if [[ -z "${LLAMA_PORT:-}" ]]; then
         read -rp "[sandbox] Enter llama.cpp server port (e.g. 8080): " LLAMA_PORT
     fi
-    if [[ -n "${LLAMA_HOST:-}" && -z "${LLAMA_PORT:-}" ]]; then
-        die "Server port is required when host is provided."
-    elif [[ -z "${LLAMA_HOST:-}" && -n "${LLAMA_PORT:-}" ]]; then
-        die "Server host is required when port is provided."
-    fi
+    validate_llama_config
 
     info "=== GitHub Token (optional) ==="
     if [[ -z "${GITHUB_TOKEN:-}" ]]; then
@@ -320,9 +323,6 @@ cmd_provision() {
     init_args+=(--git-email "${GIT_USER_EMAIL:-chump.chief.bot@gmail.com}")
     init_args+=(--workdir "${WORKDIR}")
     if [[ -n "${LLAMA_HOST:-}" ]]; then
-        if [[ -z "${LLAMA_PORT:-}" ]]; then
-            die "LLAMA_PORT must be set when LLAMA_HOST is set."
-        fi
         init_args+=(--llama-url "http://${LLAMA_HOST}:${LLAMA_PORT}")
     fi
 
