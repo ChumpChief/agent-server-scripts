@@ -49,7 +49,8 @@ Runs an interactive prompt that collects:
 1. **Sandbox name** - unique identifier for the container
 2. **Git identity** - user name and email
 3. **AI server** - host and port of your llama.cpp server
-4. **GitHub token** (optional) - classic PAT with `repo` and `workflow` scopes
+4. **GitHub token** - classic PAT with `repo` and `workflow` scopes; Enter
+   keeps the already-stored token, if any
 
 Values other than the sandbox name and token are stored in
 `~/.config/agent-server-scripts/sandbox-config.json` and reused as the
@@ -108,7 +109,7 @@ The `provision` command also prompts interactively for:
 | Git user email | Default shown: stored config, then `chump.chief.bot@gmail.com` |
 | llama.cpp host | Hostname of the llama.cpp server; required (re-prompted if empty); Enter keeps the stored value |
 | llama.cpp port | Port of the llama.cpp server; required (re-prompted if empty); Enter keeps the stored value |
-| GitHub token | Classic PAT for repo/workflow access |
+| GitHub token | Classic PAT for repo/workflow access; Enter keeps the stored token, if any |
 
 ### How the GitHub token is handled
 
@@ -119,11 +120,13 @@ file backend (owner-private files under the msb home), because the keyring
 backend doesn't work over headless SSH sessions.
 
 `provision` then passes a scoped secret config (`msb create --secret-conf`)
-that binds `GITHUB_TOKEN` to the store reference. The durable sandbox
-configuration stores only the reference - no plaintext anywhere in it - and
-msb resolves the real value from the store whenever the sandbox starts,
-including `msb start` after a reboot. Nothing needs to be exported in the
-host's shell environment.
+that binds `GITHUB_TOKEN` to the store reference. The config is written on
+every provision: when no new token is entered, the sandbox uses the
+already-stored token, if any. The durable sandbox configuration stores only
+the reference - no plaintext anywhere in it - and msb resolves the real
+value from the store whenever the sandbox starts, including `msb start`
+after a reboot. Nothing needs to be exported in the host's shell
+environment.
 
 At request time the guest environment receives only a meaningless
 placeholder. msb substitutes the real value host-side at the network

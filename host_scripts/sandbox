@@ -268,9 +268,9 @@ prompt_config() {
         [[ -n "${LLAMA_PORT}" ]] && break
     done
 
-    info "=== GitHub Token (optional) ==="
+    info "=== GitHub Token ==="
     info "Enter GitHub classic PAT for the bot account (scopes: repo, workflow)"
-    info "(leave blank to skip, Ctrl+C to abort)"
+    info "(leave blank to keep the existing token, if any; Ctrl+C to abort)"
     read -rsp "[sandbox] Token: " GITHUB_TOKEN
     echo
 
@@ -332,18 +332,18 @@ cmd_provision() {
     build_create_args create_args
 
     # Bind the GitHub token through a scoped secret config that references
-    # the host secret store; the durable sandbox config then stores only the
-    # reference, and `msb start` resolves the value from the store (no host
-    # environment variable required).
-    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        local secret_conf
-        secret_conf=$(write_secret_conf)
-        # shellcheck disable=SC2064  # expand the path now, not at trap time
-        # RETURN covers normal completion; EXIT also fires if a later step
-        # calls die (exit) before the function returns.
-        trap "rm -f '${secret_conf}'" RETURN EXIT
-        create_args+=(--secret-conf "${secret_conf}")
-    fi
+    # the host secret store; the durable sandbox config stores only the
+    # reference, and `msb start` resolves the value from the store.
+    # Always written, even when no token was entered above: the new sandbox
+    # then uses whatever token is already stored, if any (rotate-token
+    # replaces it).
+    local secret_conf
+    secret_conf=$(write_secret_conf)
+    # shellcheck disable=SC2064  # expand the path now, not at trap time
+    # RETURN covers normal completion; EXIT also fires if a later step
+    # calls die (exit) before the function returns.
+    trap "rm -f '${secret_conf}'" RETURN EXIT
+    create_args+=(--secret-conf "${secret_conf}")
 
     # Create the sandbox (background mode = persistent)
     info "Creating sandbox (image=${IMAGE}, cpus=${CPUS}, mem=${MEMORY})..."
