@@ -29,7 +29,7 @@ SANDBOX_SHELL="${SANDBOX_SHELL:-/bin/bash}"
 # --------------------------------------------------------------
 # Values entered during `sandbox provision` are stored in SANDBOX_DEFAULTS
 # and reused as defaults on subsequent runs. Precedence for each value:
-# stored config > hardcoded default below.
+# newly entered > stored config > hardcoded default below.
 CONFIG_DIR="${HOME}/.config/agent-server-scripts"
 SANDBOX_DEFAULTS="${CONFIG_DIR}/sandbox-defaults.json"
 DEFAULT_GIT_USER_NAME="ChumpChief-bot"
