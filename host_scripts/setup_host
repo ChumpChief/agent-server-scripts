@@ -40,17 +40,18 @@ if command -v sshd &>/dev/null; then
 fi
 
 # Clean up orphaned packages from upgrade and install
+echo "Removing orphaned packages..."
 ${SUDO} apt-get autoremove -y -qq 2>/dev/null || true
+
+# Start SSH service
+echo "Starting SSH service..."
+${SUDO} systemctl enable --now ssh 2>/dev/null || true
 
 # 2. Set git defaults
 echo "Setting git defaults..."
 git config --global init.defaultBranch main
 
-# 3. Start SSH service
-echo "Starting SSH service..."
-${SUDO} systemctl enable --now ssh 2>/dev/null || true
-
-# 4. Create ~/bin for user scripts and ensure it's on PATH
+# 3. Create ~/bin for user scripts and ensure it's on PATH
 mkdir -p ~/bin
 if ! grep -q 'export PATH="$HOME/bin:$PATH"' ~/.bashrc 2>/dev/null; then
   echo '' >> ~/.bashrc
@@ -58,7 +59,7 @@ if ! grep -q 'export PATH="$HOME/bin:$PATH"' ~/.bashrc 2>/dev/null; then
   echo 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc
 fi
 
-# 5. Install / update nvm
+# 4. Install / update nvm
 export NVM_DIR="$HOME/.nvm"
 
 NVM_VERSION=$(curl -fs https://api.github.com/repos/nvm-sh/nvm/releases/latest | jq -r '.tag_name // empty')
@@ -79,14 +80,14 @@ else
   exit 1
 fi
 
-# 6. Install / update Node.js LTS and set as default
+# 5. Install / update Node.js LTS and set as default
 echo "Installing latest Node.js LTS..."
 nvm install --lts
 nvm alias default 'lts/*'
 nvm use default
 echo "Node.js $(node --version) installed and set as default."
 
-# 7. Install / update microsandbox globally via npm
+# 6. Install / update microsandbox globally via npm
 echo "Installing microsandbox globally..."
 npm install -g microsandbox@latest
 
@@ -97,7 +98,7 @@ else
   exit 1
 fi
 
-# 8. Configure the msb secret store to use the file backend
+# 7. Configure the msb secret store to use the file backend
 echo "Configuring msb secret store..."
 MSB_CONFIG="${MSB_CONFIG_PATH:-$HOME/.microsandbox/config.json}"
 mkdir -p "$(dirname "$MSB_CONFIG")"
@@ -113,7 +114,7 @@ else
     exit 1
 fi
 
-# 9. Download all host scripts from GitHub into ~/bin
+# 8. Download all host scripts from GitHub into ~/bin
 echo "Downloading host scripts..."
 SCRIPTS=$(curl -s https://api.github.com/repos/ChumpChief/agent-server-scripts/contents/host_scripts | jq -r '.[].name // empty')
 if [[ -z "$SCRIPTS" ]]; then
@@ -126,7 +127,7 @@ else
   done
 fi
 
-# 10. Download sandbox resources from GitHub into ~/sandbox_resources
+# 9. Download sandbox resources from GitHub into ~/sandbox_resources
 echo "Downloading sandbox resources..."
 mkdir -p ~/sandbox_resources
 RESOURCES=$(curl -s https://api.github.com/repos/ChumpChief/agent-server-scripts/contents/sandbox_resources | jq -r '.[].name // empty')
