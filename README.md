@@ -53,7 +53,7 @@ Runs an interactive prompt that collects:
    keeps the already-stored token, if any
 
 Values other than the sandbox name and token are stored in
-`~/.config/agent-server-scripts/sandbox-config.json` and reused as the
+`~/.config/agent-server-scripts/sandbox-defaults.json` and reused as the
 prompt defaults on subsequent runs: each prompt shows the stored value and
 Enter keeps it.
 

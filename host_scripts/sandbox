@@ -27,11 +27,11 @@ SANDBOX_SHELL="${SANDBOX_SHELL:-/bin/bash}"
 # --------------------------------------------------------------
 # Persistent provisioning config
 # --------------------------------------------------------------
-# Values entered during `sandbox provision` are stored in SANDBOX_CONFIG
+# Values entered during `sandbox provision` are stored in SANDBOX_DEFAULTS
 # and reused as defaults on subsequent runs. Precedence for each value:
 # stored config > hardcoded default below.
 CONFIG_DIR="${HOME}/.config/agent-server-scripts"
-SANDBOX_CONFIG="${CONFIG_DIR}/sandbox-config.json"
+SANDBOX_DEFAULTS="${CONFIG_DIR}/sandbox-defaults.json"
 DEFAULT_GIT_USER_NAME="ChumpChief-bot"
 DEFAULT_GIT_USER_EMAIL="chump.chief.bot@gmail.com"
 
@@ -100,20 +100,20 @@ sandbox_exists() {
 # Read a value from the persistent config; empty if unset.
 config_get() {
     local key="$1"
-    [[ -f "${SANDBOX_CONFIG}" ]] || return 0
-    jq -r --arg k "${key}" '.[$k] // empty' "${SANDBOX_CONFIG}" 2>/dev/null || true
+    [[ -f "${SANDBOX_DEFAULTS}" ]] || return 0
+    jq -r --arg k "${key}" '.[$k] // empty' "${SANDBOX_DEFAULTS}" 2>/dev/null || true
 }
 
 # Write a value to the persistent config, creating it if needed.
 config_set() {
     local key="$1" value="$2"
     mkdir -p "${CONFIG_DIR}"
-    [[ -f "${SANDBOX_CONFIG}" ]] || echo '{}' > "${SANDBOX_CONFIG}"
-    if ! jq --arg k "${key}" --arg v "${value}" '.[$k] = $v' "${SANDBOX_CONFIG}" \
-        > "${SANDBOX_CONFIG}.tmp"; then
-        die "Could not update ${SANDBOX_CONFIG}."
+    [[ -f "${SANDBOX_DEFAULTS}" ]] || echo '{}' > "${SANDBOX_DEFAULTS}"
+    if ! jq --arg k "${key}" --arg v "${value}" '.[$k] = $v' "${SANDBOX_DEFAULTS}" \
+        > "${SANDBOX_DEFAULTS}.tmp"; then
+        die "Could not update ${SANDBOX_DEFAULTS}."
     fi
-    mv "${SANDBOX_CONFIG}.tmp" "${SANDBOX_CONFIG}"
+    mv "${SANDBOX_DEFAULTS}.tmp" "${SANDBOX_DEFAULTS}"
 }
 
 # Prompt for a value, showing the current value as the default; Enter keeps
