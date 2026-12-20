@@ -118,8 +118,7 @@ config_set() {
 
 # Prompt for a value, showing the current value as the default; Enter keeps
 # it. The result is stored in the persistent config and echoed back (the
-# prompt itself goes to stderr, so it does not pollute the capture). The
-# default is only shown when there is one, to avoid an empty "[]".
+# prompt itself goes to stderr, so it does not pollute the capture).
 prompt_config_value() {
     local key="$1" label="$2" current="$3" input value
     if [[ -n "${current}" ]]; then
