@@ -54,7 +54,7 @@ git config --global init.defaultBranch main
 # 3. Create ~/bin for user scripts and ensure it's on PATH
 mkdir -p ~/bin
 # shellcheck disable=SC2016  # single quotes intentional: the PATH line is written literally into .bashrc
-if ! grep -q 'export PATH="$HOME/bin:$PATH"' ~/.bashrc 2>/dev/null; then
+if ! grep -qFx 'export PATH="$HOME/bin:$PATH"' ~/.bashrc 2>/dev/null; then
   {
     echo ''
     echo '# User scripts directory'
