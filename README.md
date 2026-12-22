@@ -11,7 +11,7 @@ Host Machine --(microsandbox)--> Sandboxed Dev Agent
 ```
 
 - The host runs **microsandbox** (msb), which manages lightweight OCI containers
-- Each sandbox is a Debian container with Node.js, neovim, and pi pre-installed
+- Each sandbox is a Debian container; provisioning installs Node.js, neovim, and pi into it
 - An external llama.cpp server provides the LLM backend for the agent
 
 ## Quick Start
@@ -79,12 +79,11 @@ Provisioning installs the following inside the sandbox:
 ### 3. Extract the sandbox workdir to the host
 
 ```bash
-sandbox extract <name>    # sandbox workdir → ~/sandboxes/<name> on the host
+sandbox extract <name>    # sandbox workdir -> ~/sandboxes/<name> on the host
 ```
 
 The destination directory is wiped first, so it's an exact copy of the sandbox
-workdir with no stale files left over. Override the destination root with the
-`SANDBOX_DIR` environment variable.
+workdir with no stale files left over.
 
 ## Day-to-Day
 
@@ -108,7 +107,6 @@ Key settings in `sandbox` are overridable via environment variables:
 | `OCI_UPPER_SIZE` | `8G` | OCI upper filesystem size |
 | `SANDBOX_SHELL` | `/bin/bash` | Default shell for interactive sessions (not `$SHELL`, which is the user's login shell) |
 | `WORKDIR` | `~/git` | Default working directory (SFTP) / SSH login cd target |
-| `SANDBOX_DIR` | `~/sandboxes` | Host directory where `sandbox extract` places sandbox workdirs |
 
 The `provision` command also prompts interactively for:
 
