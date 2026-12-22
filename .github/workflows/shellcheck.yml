@@ -1,0 +1,37 @@
+name: shellcheck
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run shellcheck
+        # Discover scripts by shebang instead of listing them, so new
+        # scripts are picked up automatically. Details:
+        #   - awk checks FNR==1 only, so the shebang must be on the first
+        #     line (a stray "#!..." later in a file does not match).
+        #   - The pattern covers both "#!/bin/bash" and "#!/usr/bin/env
+        #     bash" forms, plus sh/zsh/dash/ksh, including extension-less
+        #     scripts. The trailing ([[:space:]]|$) acts as a word
+        #     boundary (mawk, the default awk on ubuntu-latest, lacks \b).
+        #   - shellcheck itself cannot scan directories, hence the discovery.
+        # Fail loudly if no shell scripts are found: this repo is expected
+        # to have them, and an empty result usually means the discovery
+        # broke rather than the scripts disappearing.
+        # No --severity flag: the repo is shellcheck-clean at every level,
+        # so keep CI at shellcheck's default (all findings reported).
+        run: |
+          shellcheck --version
+          mapfile -t shell_files < <(git ls-files | xargs -r awk 'FNR==1 && /^#!.*(bash|zsh|dash|ksh|sh)([[:space:]]|$)/ {print FILENAME}')
+          if ((${#shell_files[@]} == 0)); then
+            echo "ERROR: no shell scripts found. Expected at least one file whose first line is a shell shebang; check that the discovery pattern still matches." >&2
+            exit 1
+          fi
+          printf 'Scanning: %s\n' "${shell_files[@]}"
+          shellcheck "${shell_files[@]}"
