@@ -296,7 +296,29 @@ prompt_config() {
 # Commands
 # --------------------------------------------------------------
 
+# State tracked for provision_cleanup, deliberately global: on a normal
+# exit the EXIT trap fires after cmd_provision has returned, so its
+# locals are no longer available.
+PROVISION_SANDBOX_CREATED=0
+PROVISION_SECRET_CONF=""
+
+# Exit-trap handler for cmd_provision. Cleans up:
+#   - The temp secret config (always).
+#   - The half-built sandbox, if `msb create` succeeded but a later
+#     step failed.
+provision_cleanup() {
+    local rc=$?
+    rm -f "${PROVISION_SECRET_CONF}"
+    if ((PROVISION_SANDBOX_CREATED)) && ((rc != 0)); then
+        error "Provisioning failed; removing partially created sandbox '${SANDBOX_NAME:-}'."
+        msb remove "${SANDBOX_NAME:-}" \
+            || error "Could not remove '${SANDBOX_NAME:-}'; remove it manually: msb remove ${SANDBOX_NAME:-}"
+    fi
+}
+
 cmd_provision() {
+    trap provision_cleanup EXIT
+
     check_host_deps
 
     # Collect configuration interactively
@@ -342,15 +364,13 @@ cmd_provision() {
     # replaces it).
     local secret_conf
     secret_conf=$(write_secret_conf)
-    # shellcheck disable=SC2064  # expand the path now, not at trap time
-    # RETURN covers normal completion; EXIT also fires if a later step
-    # calls die (exit) before the function returns.
-    trap "rm -f '${secret_conf}'" RETURN EXIT
+    PROVISION_SECRET_CONF="${secret_conf}"
     create_args+=(--secret-conf "${secret_conf}")
 
     # Create the sandbox (background mode = persistent)
     info "Creating sandbox (image=${IMAGE}, cpus=${CPUS}, mem=${MEMORY})..."
     msb create "${create_args[@]}" "${IMAGE}"
+    PROVISION_SANDBOX_CREATED=1
 
     # Wait for the sandbox agent to be ready
     info "Waiting for sandbox to boot..."
