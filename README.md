@@ -159,3 +159,5 @@ To rotate the token later:
 sandbox rotate-token
 msb restart <sandbox>   # pick up the rotated value
 ```
+
+Copyright (c) 2026 Matt Rakow. All rights reserved.
