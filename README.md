@@ -2,6 +2,8 @@
 
 Scripts for setting up a host machine and provisioning isolated [microsandbox](https://docs.microsandbox.dev) containers that run [pi](https://github.com/earendil-works/pi-coding-agent) development agents against a local LLM.
 
+The host-side scripts assume an Ubuntu 26.04.1 host with sudo.
+
 ## Architecture
 
 ```
