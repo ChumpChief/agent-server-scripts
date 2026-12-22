@@ -20,6 +20,9 @@ jobs:
         #     scripts. The trailing ([[:space:]]|$) acts as a word
         #     boundary (mawk, the default awk on ubuntu-latest, lacks \b).
         #   - shellcheck itself cannot scan directories, hence the discovery.
+        #   - Output is newline-delimited for mapfile -t: mawk's printf
+        #     drops NUL, so a NUL-delimited handoff silently collapses to
+        #     one filename.
         # Fail loudly if no shell scripts are found: this repo is expected
         # to have them, and an empty result usually means the discovery
         # broke rather than the scripts disappearing.
