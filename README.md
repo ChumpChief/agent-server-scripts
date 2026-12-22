@@ -58,7 +58,17 @@ prompt defaults on subsequent runs: each prompt shows the stored value and
 Enter keeps it.
 
 Provisioning installs the following inside the sandbox:
-- APT packages (gh, neovim, git, curl, jq, tmux, build-essential, fd-find, ripgrep)
+- APT packages:
+  - gh
+  - neovim
+  - git
+  - curl
+  - jq
+  - tmux
+  - build-essential
+  - fd-find
+  - ripgrep
+  - shellcheck
 - nvm + Node.js (latest LTS)
 - [pi](https://github.com/earendil-works/pi-coding-agent) (global npm install)
 - `pi-llama-cpp` extension

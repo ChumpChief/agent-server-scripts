@@ -64,7 +64,7 @@ DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
 
 log "Installing packages"
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
-    gh neovim git curl jq tmux build-essential fd-find ripgrep
+    gh neovim git curl jq tmux build-essential fd-find ripgrep shellcheck
 
 # Clean up orphans left behind by the upgrade and install transactions
 # (safe: only removes auto-installed deps nothing requires anymore)
