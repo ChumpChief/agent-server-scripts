@@ -44,9 +44,6 @@ RESOURCES_DIR="${SCRIPT_DIR}/../sandbox_resources"
 # Default working directory for SSH login, SFTP, and exec
 WORKDIR="${WORKDIR:-~/git}"
 
-# Host directory where `sandbox extract` places sandbox workdirs
-SANDBOX_DIR="$HOME/sandboxes"
-
 # msb host secret-store reference the GitHub token is stored under
 GITHUB_SECRET_REF="github/pat"
 
@@ -461,7 +458,7 @@ cmd_extract() {
         die "Sandbox '${name}' not found."
     fi
 
-    local dest="${SANDBOX_DIR}/${name}"
+    local dest="${HOME}/sandboxes/${name}"
 
     info "Extracting workdir from sandbox '${name}' to ${dest}..."
 
