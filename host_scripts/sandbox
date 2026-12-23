@@ -263,23 +263,14 @@ prompt_and_store_github_token() {
             info "GITHUB_TOKEN invalid (HTTP ${HTTP_CODE}). Please enter a new one (leave blank to keep the existing token)."
         fi
     done
-    store_github_token_if_set
-}
 
-# Store the token from $GITHUB_TOKEN in the msb host secret store under
-# $GITHUB_SECRET_REF, after verifying the file backend is active. The token
-# travels via stdin, never argv or a world-readable file.
-# Store $GITHUB_TOKEN in the msb host secret store, dying on failure. Blank
-# input leaves the existing stored token alone.
-store_github_token_if_set() {
-    if [[ -z "${GITHUB_TOKEN:-}" ]]; then
-        return 0
-    fi
     info "Storing GITHUB_TOKEN in the msb host secret store as '${GITHUB_SECRET_REF}'..."
     if ! check_file_secret_store; then
         die "Could not store GITHUB_TOKEN in the msb secret store."
     fi
     local err
+    # The token travels via stdin (--value-stdin), never argv or a
+    # world-readable file; argv is world-readable via /proc/<pid>/cmdline.
     if ! err=$(printf '%s' "${GITHUB_TOKEN}" | msb secret set "${GITHUB_SECRET_REF}" --value-stdin 2>&1); then
         error "msb secret set failed: ${err}"
         die "Could not store GITHUB_TOKEN in the msb secret store."
