@@ -237,9 +237,11 @@ EOF
     return 0
 }
 
-# Prompt for $GITHUB_TOKEN until a valid token is entered; blank input
-# exits the loop and leaves the token as-is.
-prompt_github_token() {
+# Prompt for $GITHUB_TOKEN until a valid token is entered, then store it in
+# the msb host secret store, dying on failure. Blank input leaves the token
+# as-is. Storing immediately after validation means a later provisioning
+# failure doesn't lose the token.
+prompt_and_store_github_token() {
     local missing_scopes=""
     info "Enter the GitHub classic PAT for the bot account (scopes: repo, workflow)"
     info "(leave blank to keep the existing token)"
@@ -252,7 +254,7 @@ prompt_github_token() {
         fi
         if validate_github_token missing_scopes; then
             info "GITHUB_TOKEN valid -> github.com, api.github.com, *.githubusercontent.com"
-            return 0
+            break
         fi
         if [[ -n "${missing_scopes}" ]]; then
             info "GITHUB_TOKEN is missing required scope(s): ${missing_scopes}."
@@ -261,17 +263,36 @@ prompt_github_token() {
             info "GITHUB_TOKEN invalid (HTTP ${HTTP_CODE}). Please enter a new one (leave blank to keep the existing token)."
         fi
     done
+    store_github_token_if_set
 }
 
 # Store the token from $GITHUB_TOKEN in the msb host secret store under
 # $GITHUB_SECRET_REF, after verifying the file backend is active. The token
 # travels via stdin, never argv or a world-readable file.
-store_github_token() {
-    check_file_secret_store || return 1
+# Store $GITHUB_TOKEN in the msb host secret store, dying on failure. Blank
+# input leaves the existing stored token alone.
+store_github_token_if_set() {
+    if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+        return 0
+    fi
+    info "Storing GITHUB_TOKEN in the msb host secret store as '${GITHUB_SECRET_REF}'..."
+    if ! check_file_secret_store; then
+        die "Could not store GITHUB_TOKEN in the msb secret store."
+    fi
     local err
     if ! err=$(printf '%s' "${GITHUB_TOKEN}" | msb secret set "${GITHUB_SECRET_REF}" --value-stdin 2>&1); then
         error "msb secret set failed: ${err}"
-        return 1
+        die "Could not store GITHUB_TOKEN in the msb secret store."
+    fi
+    # Running sandboxes resolve the secret at start, so they keep the old
+    # token until restarted; stopped ones pick it up on next start.
+    local running name
+    running=$(msb ls --running -q 2>/dev/null) || running=""
+    if [[ -n "${running}" ]]; then
+        info "Running sandbox(es) keep the old token until restarted:"
+        while IFS= read -r name; do
+            info "  ${name}"
+        done <<<"${running}"
     fi
 }
 
@@ -336,7 +357,7 @@ prompt_config() {
     done
 
     info "=== GitHub Token ==="
-    prompt_github_token
+    prompt_and_store_github_token
 }
 
 # --------------------------------------------------------------
@@ -370,18 +391,6 @@ cmd_provision() {
 
     # Collect configuration interactively
     prompt_config
-
-    # Store the token in the msb host secret store. msb binds the secret to
-    # the sandbox as a store reference and resolves the real value host-side
-    # at the network boundary (the sandbox only ever sees a placeholder), so
-    # the token never enters the sandbox, ~/.bashrc, or any child process
-    # environment. Deliberately done immediately after validation, before
-    # any provisioning steps: if provisioning later fails, the token is
-    # already preserved and doesn't have to be re-entered on the next run.
-    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        info "Storing GITHUB_TOKEN in the msb host secret store as '${GITHUB_SECRET_REF}'..."
-        store_github_token || die "Could not store GITHUB_TOKEN in the msb secret store."
-    fi
 
     info "Provisioning sandbox '${SANDBOX_NAME}'..."
 
@@ -512,14 +521,7 @@ cmd_rotate_token() {
     check_host_deps
 
     info "=== Rotate GitHub Token ==="
-    prompt_github_token
-
-    if [[ -z "${GITHUB_TOKEN}" ]]; then
-        return 0
-    fi
-    store_github_token || die "Could not store the rotated token."
-    info "GitHub token rotated. Restart running sandboxes to pick it up:"
-    info "  msb restart <sandbox>"
+    prompt_and_store_github_token
 }
 
 # --------------------------------------------------------------
