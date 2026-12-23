@@ -187,15 +187,12 @@ check_file_secret_store() {
     fi
 }
 
-# Validate $GITHUB_TOKEN and its scopes against the GitHub API; sets
-# HTTP_CODE. The auth header goes to curl via a config on stdin, never via
-# -H: argv is world-readable through /proc/<pid>/cmdline, so a -H flag
-# would expose the token to every local user for the duration of each
-# request.
+# Validate $GITHUB_TOKEN and its scopes against the GitHub API; prints a
+# human-readable reason to stdout on failure. The auth header goes to curl
+# via a config on stdin, never via -H: argv is world-readable through
+# /proc/<pid>/cmdline, so a -H flag would expose the token to every local
+# user for the duration of each request.
 validate_github_token() {
-    local -n missing_scopes_ref=$1
-    missing_scopes_ref=""
-
     # -w builds a JSON object wrapping the status code and the response
     # headers (curl >= 7.83), so jq parses the whole response in one
     # structure.
@@ -208,20 +205,22 @@ EOF
     # Non-zero exit means no HTTP response arrived (DNS, connection, TLS,
     # timeout); there is no code to parse, so fail without invoking jq.
     if ((curl_rc != 0)); then
-        HTTP_CODE="000"
+        echo "GITHUB_TOKEN invalid (no HTTP response)."
         return 1
     fi
 
-    HTTP_CODE=$(jq -r '.response_code' <<<"${resp}")
-    [[ "${HTTP_CODE}" == "200" ]] || return 1
+    local code
+    code=$(jq -r '.response_code' <<<"${resp}")
+    if [[ "${code}" != "200" ]]; then
+        echo "GITHUB_TOKEN invalid (HTTP ${code})."
+        return 1
+    fi
 
     # Classic PATs always report their granted scopes; curl renders each
     # header as an array of values, so [0] takes the single X-OAuth-Scopes
     # string; jq splits that comma-separated list into an array and
     # subtracts the granted scopes from the required ones; any output is
     # the missing list (empty means all present).
-    # Named 'missing', not 'missing_scopes', to avoid shadowing the
-    # caller's variable that the nameref points at.
     local missing
     missing=$(jq -r --arg required "repo,workflow" '
         ((.headers["x-oauth-scopes"][0] // "") | split(",") | map(gsub(" "; ""))) as $granted
@@ -229,8 +228,7 @@ EOF
         | join(",")
     ' <<<"${resp}")
     if [[ -n "${missing}" ]]; then
-        # shellcheck disable=SC2034  # assignment goes through the nameref
-        missing_scopes_ref="${missing}"
+        echo "GITHUB_TOKEN is missing required scope(s): ${missing}."
         return 1
     fi
 
@@ -242,7 +240,7 @@ EOF
 # as-is. Storing immediately after validation means a later provisioning
 # failure doesn't lose the token.
 prompt_and_store_github_token() {
-    local missing_scopes=""
+    local details=""
     info "Enter the GitHub classic PAT for the bot account (scopes: repo, workflow)"
     info "(leave blank to keep the existing token)"
     while true; do
@@ -252,15 +250,11 @@ prompt_and_store_github_token() {
             info "Leaving the token as-is."
             return 0
         fi
-        if validate_github_token missing_scopes; then
+        if details=$(validate_github_token); then
             info "GITHUB_TOKEN valid -> github.com, api.github.com, *.githubusercontent.com"
             break
         fi
-        if [[ -n "${missing_scopes}" ]]; then
-            info "GITHUB_TOKEN is missing required scope(s): ${missing_scopes}."
-        else
-            info "GITHUB_TOKEN invalid (HTTP ${HTTP_CODE})."
-        fi
+        info "${details}"
         info "Please enter a token with 'repo' and 'workflow' scopes (leave blank to keep the existing token)."
     done
 
