@@ -258,10 +258,10 @@ prompt_and_store_github_token() {
         fi
         if [[ -n "${missing_scopes}" ]]; then
             info "GITHUB_TOKEN is missing required scope(s): ${missing_scopes}."
-            info "Please enter a token with 'repo' and 'workflow' scopes (leave blank to keep the existing token)."
         else
-            info "GITHUB_TOKEN invalid (HTTP ${HTTP_CODE}). Please enter a new one (leave blank to keep the existing token)."
+            info "GITHUB_TOKEN invalid (HTTP ${HTTP_CODE})."
         fi
+        info "Please enter a token with 'repo' and 'workflow' scopes (leave blank to keep the existing token)."
     done
 
     info "Storing GITHUB_TOKEN in the msb host secret store as '${GITHUB_SECRET_REF}'..."
