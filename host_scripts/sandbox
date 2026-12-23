@@ -237,6 +237,32 @@ EOF
     return 0
 }
 
+# Prompt for $GITHUB_TOKEN until a valid token is entered; blank input
+# exits the loop and leaves the token as-is.
+prompt_github_token() {
+    local missing_scopes=""
+    info "Enter the GitHub classic PAT for the bot account (scopes: repo, workflow)"
+    info "(leave blank to keep the existing token)"
+    while true; do
+        read -rsp "[sandbox] Token: " GITHUB_TOKEN
+        echo
+        if [[ -z "${GITHUB_TOKEN}" ]]; then
+            info "Leaving the token as-is."
+            return 0
+        fi
+        if validate_github_token missing_scopes; then
+            info "GITHUB_TOKEN valid -> github.com, api.github.com, *.githubusercontent.com"
+            return 0
+        fi
+        if [[ -n "${missing_scopes}" ]]; then
+            info "GITHUB_TOKEN is missing required scope(s): ${missing_scopes}."
+            info "Please enter a token with 'repo' and 'workflow' scopes (leave blank to keep the existing token)."
+        else
+            info "GITHUB_TOKEN invalid (HTTP ${HTTP_CODE}). Please enter a new one (leave blank to keep the existing token)."
+        fi
+    done
+}
+
 # Store the token from $GITHUB_TOKEN in the msb host secret store under
 # $GITHUB_SECRET_REF, after verifying the file backend is active. The token
 # travels via stdin, never argv or a world-readable file.
@@ -310,28 +336,7 @@ prompt_config() {
     done
 
     info "=== GitHub Token ==="
-    info "Enter GitHub classic PAT for the bot account (scopes: repo, workflow)"
-    info "(leave blank to keep the existing token, if any; Ctrl+C to abort)"
-    read -rsp "[sandbox] Token: " GITHUB_TOKEN
-    echo
-
-    if [[ -n "${GITHUB_TOKEN}" ]]; then
-        local missing_scopes=""
-        while true; do
-            if validate_github_token missing_scopes; then
-                info "GITHUB_TOKEN valid -> github.com, api.github.com, *.githubusercontent.com"
-                break
-            elif [[ -n "${missing_scopes}" ]]; then
-                info "GITHUB_TOKEN is missing required scope(s): ${missing_scopes}."
-                info "Please enter a token with 'repo' and 'workflow' scopes, or Ctrl+C to abort."
-            else
-                info "GITHUB_TOKEN invalid (HTTP ${HTTP_CODE}). Please enter a new one, or Ctrl+C to abort."
-            fi
-            read -rsp "[sandbox] Token: " GITHUB_TOKEN
-            echo
-            [[ -z "${GITHUB_TOKEN}" ]] && break
-        done
-    fi
+    prompt_github_token
 }
 
 # --------------------------------------------------------------
@@ -507,29 +512,11 @@ cmd_rotate_token() {
     check_host_deps
 
     info "=== Rotate GitHub Token ==="
-    info "Enter the new GitHub classic PAT for the bot account (scopes: repo, workflow)"
-    info "(Ctrl+C to abort)"
-    read -rsp "[sandbox] Token: " GITHUB_TOKEN
-    echo
+    prompt_github_token
 
-    local missing_scopes=""
-    while true; do
-        if [[ -z "${GITHUB_TOKEN}" ]]; then
-            die "A token is required to rotate."
-        fi
-        if validate_github_token missing_scopes; then
-            break
-        fi
-        if [[ -n "${missing_scopes}" ]]; then
-            info "GITHUB_TOKEN is missing required scope(s): ${missing_scopes}."
-            info "Please enter a token with 'repo' and 'workflow' scopes, or Ctrl+C to abort."
-        else
-            info "GITHUB_TOKEN invalid (HTTP ${HTTP_CODE}). Please enter a new one, or Ctrl+C to abort."
-        fi
-        read -rsp "[sandbox] Token: " GITHUB_TOKEN
-        echo
-    done
-
+    if [[ -z "${GITHUB_TOKEN}" ]]; then
+        return 0
+    fi
     store_github_token || die "Could not store the rotated token."
     info "GitHub token rotated. Restart running sandboxes to pick it up:"
     info "  msb restart <sandbox>"
