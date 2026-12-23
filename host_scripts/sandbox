@@ -196,8 +196,8 @@ validate_github_token() {
     # -w builds a JSON object wrapping the status code and the response
     # headers (curl >= 7.83), so jq parses the whole response in one
     # structure.
-    local resp curl_rc=0
-    resp=$(curl -s -o /dev/null -w '{"response_code": %{http_code}, "headers": %{header_json}}' --config - https://api.github.com/user 2>/dev/null <<EOF
+    local response curl_rc=0
+    response=$(curl -s -o /dev/null -w '{"response_code": %{http_code}, "headers": %{header_json}}' --config - https://api.github.com/user 2>/dev/null <<EOF
 header = "Authorization: token ${GITHUB_TOKEN}"
 EOF
 ) || curl_rc=$?
@@ -209,10 +209,10 @@ EOF
         return 1
     fi
 
-    local code
-    code=$(jq -r '.response_code' <<<"${resp}")
-    if [[ "${code}" != "200" ]]; then
-        echo "GITHUB_TOKEN invalid (HTTP ${code})."
+    local response_code
+    response_code=$(jq -r '.response_code' <<<"${response}")
+    if [[ "${response_code}" != "200" ]]; then
+        echo "GITHUB_TOKEN invalid (HTTP ${response_code})."
         return 1
     fi
 
@@ -221,14 +221,14 @@ EOF
     # string; jq splits that comma-separated list into an array and
     # subtracts the granted scopes from the required ones; any output is
     # the missing list (empty means all present).
-    local missing
-    missing=$(jq -r --arg required "repo,workflow" '
+    local missing_scopes
+    missing_scopes=$(jq -r --arg required "repo,workflow" '
         ((.headers["x-oauth-scopes"][0] // "") | split(",") | map(gsub(" "; ""))) as $granted
         | ($required | split(",")) - $granted
         | join(",")
-    ' <<<"${resp}")
-    if [[ -n "${missing}" ]]; then
-        echo "GITHUB_TOKEN is missing required scope(s): ${missing}."
+    ' <<<"${response}")
+    if [[ -n "${missing_scopes}" ]]; then
+        echo "GITHUB_TOKEN is missing required scope(s): ${missing_scopes}."
         return 1
     fi
 
@@ -240,7 +240,7 @@ EOF
 # as-is. Storing immediately after validation means a later provisioning
 # failure doesn't lose the token.
 prompt_and_store_github_token() {
-    local details=""
+    local error_details=""
     info "Enter the GitHub classic PAT for the bot account (scopes: repo, workflow)"
     info "(leave blank to keep the existing token)"
     while true; do
@@ -250,11 +250,11 @@ prompt_and_store_github_token() {
             info "Leaving the token as-is."
             return 0
         fi
-        if details=$(validate_github_token); then
+        if error_details=$(validate_github_token); then
             info "GITHUB_TOKEN valid -> github.com, api.github.com, *.githubusercontent.com"
             break
         fi
-        info "${details}"
+        info "${error_details}"
         info "Please enter a token with 'repo' and 'workflow' scopes (leave blank to keep the existing token)."
     done
 
