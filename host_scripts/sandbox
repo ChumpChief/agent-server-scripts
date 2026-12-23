@@ -335,7 +335,7 @@ prompt_config() {
     LLAMA_PORT="$(config_get llama_port)"
     while true; do
         LLAMA_PORT="$(prompt_config_value llama_port "llama.cpp server port (e.g. 8080)" "${LLAMA_PORT}")"
-        if [[ "${LLAMA_PORT}" =~ ^[0-9]+$ ]] && ((LLAMA_PORT >= 1 && LLAMA_PORT <= 65535)); then
+        if [[ "${LLAMA_PORT}" =~ ^[0-9]+$ ]] && ((10#${LLAMA_PORT} >= 1 && 10#${LLAMA_PORT} <= 65535)); then
             break
         fi
         info "Invalid port '${LLAMA_PORT}': must be a number between 1 and 65535. Please try again."
